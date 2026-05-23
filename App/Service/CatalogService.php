@@ -1,16 +1,22 @@
 <?php
 
+namespace App\Service;
+
+use App\Contract\CatalogRepositoryInterface;
+use App\Repository\CatalogRepository;
+use inc\Database;
+
 /*
  * Handles catalog business logic and orchestration.
  * Does NOT directly talk to DB.
  * Only uses Repository.
  */
-class CatalogService
+class CatalogService extends BaseService
 {
     private CatalogRepositoryInterface $repo;
 
     /*
-     * Constructor with dependency injection (defensive fallback included)
+     * Constructor with dependency injection
      */
     public function __construct(?CatalogRepositoryInterface $repo = null)
     {
@@ -30,7 +36,7 @@ class CatalogService
         return [
             'random' => $this->repo->getRandomCatalog(),
             'pageTitle' => 'Personal Media Library',
-            'section' => 'catalog'
+            'section' => 'catalog',
         ];
     }
 
@@ -39,13 +45,12 @@ class CatalogService
      * ========================================================= */
     public function getCatalogPage(array $queryParams): array
     {
-
         $section = $this->getCategory($queryParams);
         $search = $this->getSearchTerm($queryParams);
-        
+
         $currentPage = $this->getCurrentPage($queryParams);
 
-        $totalItems = $this->repo->getCatalogCount($section, $search);
+        $totalItems = $this->repo->count($section, $search);
 
         $pagination = $this->buildPagination($totalItems, $currentPage);
 
@@ -53,7 +58,7 @@ class CatalogService
             $section,
             $search,
             $pagination['limit'],
-            $pagination['offset']
+            $pagination['offset'],
         );
 
         return [
@@ -63,20 +68,20 @@ class CatalogService
             'currentPage' => $pagination['currentPage'],
             'totalPages' => $pagination['totalPages'],
             'pageTitle' => $this->buildPageTitle($section),
-            'queryString' => $this->buildQueryString($section, $search)
+            'queryString' => $this->buildQueryString($section, $search),
         ];
     }
 
     /* =========================================================
      * CATEGORY VALIDATION
      * ========================================================= */
-          private function getCategory(array $params): ?string
+    private function getCategory(array $params): ?string
     {
         $category = $params['cat'] ?? null;
 
         $allowed = ['books', 'movies', 'music'];
 
-        return ($category !== null && in_array($category, $allowed, true))
+        return $category !== null && in_array($category, $allowed, true)
             ? $category
             : null;
     }
@@ -86,10 +91,7 @@ class CatalogService
      * ========================================================= */
     private function getSearchTerm(array $params): ?string
     {
-        
-        $search = trim($params['s'] ?? '');
-
-        return $search !== '' ? $search : null;
+        return $this->clean($params['s'] ?? null);
     }
 
     /* =========================================================
@@ -97,54 +99,41 @@ class CatalogService
      * ========================================================= */
     private function getCurrentPage(array $params): int
     {
-        $page = filter_var($params['pg'] ?? 1, FILTER_VALIDATE_INT);
-
-        return ($page === false || $page < 1) ? 1 : $page;
+        return $this->page($params['pg'] ?? 1);
     }
 
     /* =========================================================
-     * PAGINATION LOGIC
-     * ========================================================= */
-    private function buildPagination(int $totalItems, int $currentPage): array
-    {
-        $itemsPerPage = 8;
-
-        $totalPages = max(1, (int) ceil($totalItems / $itemsPerPage));
-
-        if ($currentPage > $totalPages) {
-            $currentPage = $totalPages;
-        }
-
-        $offset = ($currentPage - 1) * $itemsPerPage;
-        return [
-            'limit' => $itemsPerPage,
-            'offset' => $offset,
-            'currentPage' => $currentPage,
-            'totalPages' => $totalPages
-        ];
-    }
-    /* =========================================================
-     * DATA ORCHESTRATION (CHOOSING REPOSITORY METHOD)
+     * DATA ORCHESTRATION
      * ========================================================= */
     private function loadCatalogData(
         ?string $section,
         ?string $search,
         int $limit,
-        int $offset
+        int $offset,
     ): array {
         if ($search !== null && $section !== null) {
-            return $this->repo->getSearchCatalog($search, $section, $limit, $offset);
+            return $this->repo->getSearchCatalog(
+                $search,
+                $section,
+                $limit,
+                $offset,
+            );
         }
 
         if ($search !== null) {
-            return $this->repo->getSearchCatalog($search, null, $limit, $offset);
+            return $this->repo->getSearchCatalog(
+                $search,
+                null,
+                $limit,
+                $offset,
+            );
         }
 
         if ($section !== null) {
             return $this->repo->getCategoryCatalog($section, $limit, $offset);
         }
 
-        return $this->repo->getFullCatalog($limit, $offset);
+        return $this->repo->getAll($limit, $offset);
     }
 
     /* =========================================================
@@ -171,10 +160,10 @@ class CatalogService
     }
 
     /* =========================================================
-     * SINGLE ITEM (OPTIONAL BUSINESS LOGIC LAYER)
+     * SINGLE ITEM
      * ========================================================= */
-    public function getSingleItem(int $id): array
+    public function getById(int $id): array
     {
-        return $this->repo->getSingleItem($id);
+        return $this->repo->getById($id);
     }
 }

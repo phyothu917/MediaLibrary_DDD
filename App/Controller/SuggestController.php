@@ -1,11 +1,13 @@
 <?php
-
+namespace App\Controller;
+// require_once BASE_PATH . '/App/Service/CatalogService.php';
+use App\Service\FormatService;
 /**
  * Handles media suggestion requests,
  * form validation, and email sending.
  */
 
-require_once __DIR__ . '/../vendor/autoload.php';
+// require_once __DIR__ . '/../vendor/autoload.php';
 
 use PHPMailer\PHPMailer\PHPMailer;
 use PHPMailer\PHPMailer\Exception;

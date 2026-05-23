@@ -1,5 +1,6 @@
 <?php
-
+namespace App\Controller\api;
+use App\Service\FormatService;
 use PHPMailer\PHPMailer\PHPMailer;
 
 class ApiSuggestController

@@ -1,4 +1,6 @@
 <?php
+namespace inc;
+use PDO;
 //System Path(for php)
 if (!defined('BASE_PATH')) {
     define('BASE_PATH', dirname(__DIR__));
@@ -11,22 +13,26 @@ if (!defined('BASE_URL')) {
 class Database
 {
     private static ?PDO $connection = null; // db driver
-    private static string $host   = '127.0.0.1';
+    private static string $host = '127.0.0.1';
     private static string $dbname = 'Database01';
-    private static string $user   = 'root';
-    private static string $pass   = '';
+    private static string $user = 'root';
+    private static string $pass = '';
 
     public static function getConnection(): PDO
     {
-        if (self::$connection === null) { 
+        if (self::$connection === null) {
             self::$connection = new PDO( // creating new resources
-                "mysql:host=" . self::$host . ";port=3307; dbname=" . self::$dbname . ";charset=utf8",
+                'mysql:host=' .
+                    self::$host .
+                    ';port=3307; dbname=' .
+                    self::$dbname .
+                    ';charset=utf8',
                 self::$user,
                 self::$pass,
                 [
                     PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
-                    PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC
-                ]
+                    PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
+                ],
             );
         }
 

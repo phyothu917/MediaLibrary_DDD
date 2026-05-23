@@ -1,5 +1,8 @@
 <?php
-
+namespace App\Repository;
+use App\Contract\FormatRepositoryInterface;
+use inc\Database;
+use PDO;
 /**
  * Handles database operations related to formats,
  * categories, and genres using PDO.

@@ -1,4 +1,15 @@
 <?php
+use Dotenv\Dotenv;
+use App\Service\CatalogService;
+use App\Service\FormatService;
+
+use App\Controller\CatalogController;
+use App\Controller\DetailsController;
+use App\Controller\SuggestController;
+
+use App\Controller\api\ApiCatalogController;
+use App\Controller\api\ApiDetailsController;
+use App\Controller\api\ApiSuggestController;
 
 if (!defined('BASE_PATH')) {
     define('BASE_PATH', dirname(__DIR__));
@@ -10,7 +21,7 @@ require_once BASE_PATH . '/inc/CustomPath.php';
 // require_once BASE_PATH . '/Controller/api/ApiDetailsController.php';
 // require_once BASE_PATH . '/Controller/api/ApiCatalogController.php';
 // require_once BASE_PATH . '/Controller/api/ApiSuggestController.php';
-use Dotenv\Dotenv;
+
 
 $dotenv = Dotenv::createImmutable(__DIR__ . '/../');
 $dotenv->load();

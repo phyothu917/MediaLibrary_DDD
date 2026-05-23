@@ -1,6 +1,7 @@
 <?php
-
-require_once BASE_PATH . '/Model/Service/CatalogService.php';
+namespace App\Controller\api;
+use App\Service\CatalogService;
+// require_once BASE_PATH . '/Model/Service/CatalogService.php';
 
 /*
  * API Controller (JSON only)

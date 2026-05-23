@@ -1,5 +1,6 @@
 <?php
-
+namespace App\Controller\api;
+use App\Service\CatalogService;
 /*
  * API Controller for single catalog item
  * Returns JSON only (no views, no redirects)

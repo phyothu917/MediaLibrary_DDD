@@ -3,8 +3,8 @@
 namespace App\Service;
 
 use App\Contract\CatalogRepositoryInterface;
-use App\Repository\CatalogRepository;
-use inc\Database;
+//use App\Repository\CatalogRepository;
+//use inc\Database;
 
 /*
  * Handles catalog business logic and orchestration.
@@ -14,134 +14,53 @@ use inc\Database;
 class CatalogService extends BaseService
 {
     private CatalogRepositoryInterface $repo;
-
-    /*
-     * Constructor with dependency injection
-     */
-    public function __construct(?CatalogRepositoryInterface $repo = null)
+    public function __construct(CatalogRepositoryInterface $repo)
     {
-        if ($repo === null) {
-            $db = Database::getConnection();
-            $repo = new CatalogRepository($db);
-        }
-
         $this->repo = $repo;
     }
 
-    /* =========================================================
-     * HOME PAGE DATA
-     * ========================================================= */
-    public function getHomePageData(): array
+    public function getCatalogPage(array $q): array
     {
-        return [
-            'random' => $this->repo->getRandomCatalog(),
-            'pageTitle' => 'Personal Media Library',
-            'section' => 'catalog',
-        ];
-    }
+        $section = $this->clean($q['cat'] ?? null);
+        $search = $this->clean($q['s'] ?? null);
+        $page = $this->page($q['pg'] ?? 1);
 
-    /* =========================================================
-     * MAIN CATALOG PAGE ORCHESTRATION
-     * ========================================================= */
-    public function getCatalogPage(array $queryParams): array
-    {
-        $section = $this->getCategory($queryParams);
-        $search = $this->getSearchTerm($queryParams);
+        $total = $this->repo->count([
+            'search' => $search,
+            'category' => $section,
+        ]);
+        $p = $this->paginate($total, $page);
 
-        $currentPage = $this->getCurrentPage($queryParams);
-
-        $totalItems = $this->repo->count($section, $search);
-
-        $pagination = $this->buildPagination($totalItems, $currentPage);
-
-        $catalog = $this->loadCatalogData(
-            $section,
+        $catalog = $this->getCatalogData(
             $search,
-            $pagination['limit'],
-            $pagination['offset'],
+            $section,
+            $p['limit'],
+            $p['offset'],
         );
 
         return [
             'catalog' => $catalog,
+            'pageTitle' => $this->buildPageTitle($section),
+            'currentPage' => $p['page'],
+            'totalPages' => $p['pages'],
             'section' => $section,
             'search' => $search,
-            'currentPage' => $pagination['currentPage'],
-            'totalPages' => $pagination['totalPages'],
-            'pageTitle' => $this->buildPageTitle($section),
             'queryString' => $this->buildQueryString($section, $search),
         ];
     }
 
-    /* =========================================================
-     * CATEGORY VALIDATION
-     * ========================================================= */
-    private function getCategory(array $params): ?string
+    public function getHomePageData(): array
     {
-        $category = $params['cat'] ?? null;
-
-        $allowed = ['books', 'movies', 'music'];
-
-        return $category !== null && in_array($category, $allowed, true)
-            ? $category
-            : null;
+        return [
+            'random' => $this->repo->getRandomCatalog(),
+            'pageTitle' => 'Media Library',
+            'section' => 'home',
+        ];
     }
 
-    /* =========================================================
-     * SEARCH HANDLING
-     * ========================================================= */
-    private function getSearchTerm(array $params): ?string
-    {
-        return $this->clean($params['s'] ?? null);
-    }
-
-    /* =========================================================
-     * PAGINATION INPUT
-     * ========================================================= */
-    private function getCurrentPage(array $params): int
-    {
-        return $this->page($params['pg'] ?? 1);
-    }
-
-    /* =========================================================
-     * DATA ORCHESTRATION
-     * ========================================================= */
-    private function loadCatalogData(
-        ?string $section,
-        ?string $search,
-        int $limit,
-        int $offset,
-    ): array {
-        if ($search !== null && $section !== null) {
-            return $this->repo->getSearchCatalog(
-                $search,
-                $section,
-                $limit,
-                $offset,
-            );
-        }
-
-        if ($search !== null) {
-            return $this->repo->getSearchCatalog(
-                $search,
-                null,
-                $limit,
-                $offset,
-            );
-        }
-
-        if ($section !== null) {
-            return $this->repo->getCategoryCatalog($section, $limit, $offset);
-        }
-
-        return $this->repo->getAll($limit, $offset);
-    }
-
-    /* =========================================================
-     * UI HELPERS
-     * ========================================================= */
     private function buildPageTitle(?string $section): string
     {
-        return $section ? ucfirst($section) : 'Full Catalog';
+        return $section ? ucfirst($section) : 'Catalog';
     }
 
     private function buildQueryString(?string $section, ?string $search): string
@@ -159,11 +78,36 @@ class CatalogService extends BaseService
         return implode('&', $params);
     }
 
-    /* =========================================================
-     * SINGLE ITEM
-     * ========================================================= */
-    public function getById(int $id): array
+    private function getCatalogData($search, $section, $limit, $offset): array
+    {
+        if ($search && $section) {
+            return $this->repo->getSearchCatalog(
+                $search,
+                $section,
+                $limit,
+                $offset,
+            );
+        }
+
+        if ($search) {
+            return $this->repo->getSearchCatalog(
+                $search,
+                null,
+                $limit,
+                $offset,
+            );
+        }
+
+        if ($section) {
+            return $this->repo->getCategoryCatalog($section, $limit, $offset);
+        }
+
+        return $this->repo->getAll($limit, $offset);
+    }
+
+    public function getCatalogItem(int $id): ?array
     {
         return $this->repo->getById($id);
     }
 }
+?>

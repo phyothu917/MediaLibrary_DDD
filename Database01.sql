@@ -178,6 +178,13 @@ INSERT INTO `Books`(`media_id`,`publisher`,`isbn`) VALUES
 (11,'O\'Reilly','9780596007126'),
 (12,'MIT Press','9780262033848');
 
+/** User Table */
+CREATE TABLE users (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    username VARCHAR(100),
+    email VARCHAR(150),
+    password VARCHAR(255)
+);
 
 
 

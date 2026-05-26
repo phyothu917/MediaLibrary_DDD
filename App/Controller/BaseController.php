@@ -17,6 +17,10 @@ abstract class BaseController
             extract($data);
         }
 
+        //$page = $_GET['page'] ?? 'home';
+
+        require_once BASE_PATH . '/view/ItemView.php';
+
         require BASE_PATH . '/view/' . $view . '.php';
     }
 

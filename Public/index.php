@@ -1,80 +1,108 @@
 <?php
+
 use Dotenv\Dotenv;
+use inc\Database;
+
 use App\Service\CatalogService;
 use App\Service\FormatService;
+use App\Service\UserService;
+use App\Service\Validator;
+
+use App\Repository\UserRepository;
+use App\Repository\CatalogRepository;
 
 use App\Controller\CatalogController;
 use App\Controller\DetailsController;
 use App\Controller\SuggestController;
-
-use App\Controller\api\ApiCatalogController;
-use App\Controller\api\ApiDetailsController;
-use App\Controller\api\ApiSuggestController;
+use App\Controller\AuthController;
 
 if (!defined('BASE_PATH')) {
     define('BASE_PATH', dirname(__DIR__));
 }
 
 require_once BASE_PATH . '/vendor/autoload.php';
-require_once BASE_PATH . '/inc/Database.php';
-require_once BASE_PATH . '/inc/CustomPath.php';
-// require_once BASE_PATH . '/Controller/api/ApiDetailsController.php';
-// require_once BASE_PATH . '/Controller/api/ApiCatalogController.php';
-// require_once BASE_PATH . '/Controller/api/ApiSuggestController.php';
 
+session_start();
 
+/* Load ENV */
 $dotenv = Dotenv::createImmutable(__DIR__ . '/../');
 $dotenv->load();
-/* =========================
-   INIT SERVICES
-========================= */
-$catalogService = new CatalogService();
-$formatService  = new FormatService();
+
+/* DB Connection */
+$database = new Database();
+$db = $database->getConnection();
+
+/* REPOSITORIES */
+$catalogRepo = new CatalogRepository($db);
+$userRepo = new UserRepository($db);
+
+/* SERVICES */
+$catalogService = new CatalogService($catalogRepo);
+$formatService = new FormatService();
+
+$validator = new Validator();
+$userService = new UserService($userRepo, $validator);
+
 
 /* =========================
-   GET ROUTE
+   Service Map
 ========================= */
-$page = $_GET['page'] ?? 'home';
+$services = [
+    'catalog' => $catalogService,
+    'format' => $formatService,
+    'user' => $userService,
+];
 
 /* =========================
    ROUTE MAP (CLEAN & DYNAMIC)
 ========================= */
 
 $routes = [
+    'home' => [CatalogController::class, 'home', 'catalog'],
+    'catalog' => [CatalogController::class, 'index', 'catalog'],
+    'details' => [DetailsController::class, 'show', 'catalog'],
 
-    // MVC routes
-    'home' => [CatalogController::class, 'home', $catalogService],
-    'catalog' => [CatalogController::class, 'index', $catalogService],
-    'details' => [DetailsController::class, 'show', $catalogService],
-    'suggest' => [SuggestController::class, 'index', $formatService],
+    'suggest' => [SuggestController::class, 'index', 'format'],
 
-    // API routes
-    'api/catalog' => [ApiCatalogController::class, 'index', $catalogService],
-    'api/home' => [ApiCatalogController::class, 'home', $catalogService],
-    'api/details' => [ApiDetailsController::class, 'show', $catalogService],
-    'api/suggest' => [ApiSuggestController::class, 'store', $formatService],
+    'login' => [AuthController::class, 'login', 'user'],
+    'login.post' => [AuthController::class, 'login', 'user'],
+
+    'register' => [AuthController::class, 'register', 'user'],
+    'register.post' => [AuthController::class, 'register', 'user'],
+
+    'logout' => [AuthController::class, 'logout', 'user'],
 ];
 
 /* =========================
-   EXECUTE ROUTE
+ GET ROUTE & Route execution
 ========================= */
+$page = $_GET['page'] ?? 'home';
+
+if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    $page .= '.post';
+}
 
 if (isset($routes[$page])) {
+    [$controllerClass, $method, $serviceKey] = $routes[$page];
 
-    [$controllerClass, $method, $service] = $routes[$page];
-    $controller = new $controllerClass($service);
+    $service = $services[$serviceKey] ?? null;
+
+    $controller = $service
+        ? new $controllerClass($service)
+        : new $controllerClass();
+
     $controller->$method();
-
-    exit;
+    exit();
 }
 
 /* =========================
    404 FALLBACK
 ========================= */
-
 http_response_code(404);
+
 echo json_encode([
     'success' => false,
-    'message' => 'Route not found'
+    'message' => 'Route not found',
 ]);
-exit;
+exit();
+?>

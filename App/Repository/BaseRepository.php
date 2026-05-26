@@ -1,103 +1,66 @@
 <?php
 namespace App\Repository;
 use App\Contract\BaseRepositoryInterface;
-use inc\Database;
 use PDO;
+use PDOStatement;
 /**
  * Handles catalog database operations using PDO
  * and communicates with stored procedures.
  */
 
-class BaseRepository implements BaseRepositoryInterface
+abstract class BaseRepository implements BaseRepositoryInterface
 {
-    protected PDO $db; // data type
+    protected PDO $db;
+
+    protected string $getByIdProcedure;
+
+    protected string $getAllProcedure;
+
+    protected string $countProcedure;
 
     public function __construct(PDO $db)
     {
-        // Store database connection
         $this->db = $db;
     }
 
-    // Get total catalog item count
-    function count($category = null, $search = null)
+    protected function call(string $sp, array $params = []): PDOStatement
     {
-        $search = !empty($search) ? $search : null;
-        $category = !empty($category) ? $category : null;
-
-        $result = $this->db->prepare(
-            ' CALL sp_search_catalog_count (:search , :category)',
-        );
-
-        $result->bindValue(
-            ':search',
-            $search,
-            $search === null ? PDO::PARAM_NULL : PDO::PARAM_STR,
-        );
-
-        $result->bindValue(
-            ':category',
-            $category,
-            $category === null ? PDO::PARAM_NULL : PDO::PARAM_STR,
-        );
-
-        $result->execute();
-
-        $count = $result->fetchColumn();
-
-        $result->nextRowset();
-        $result->closeCursor();
-
-        return $count;
+        $placeholders = implode(',', array_fill(0, count($params), '?'));
+        $stmt = $this->db->prepare("CALL {$sp}({$placeholders})");
+        $stmt->execute(array_values($params));
+        return $stmt;
     }
 
-    // Get complete catalog list with pagination
-    function getAll($limit = null, $offset = 0)
+    protected function query(string $sql, array $params = []): PDOStatement
     {
-        $result = $this->db->prepare(' CALL sp_get_full_catalog ( ? , ? )');
-
-        $result->bindParam(
-            1,
-            $limit,
-            $limit === null ? PDO::PARAM_NULL : PDO::PARAM_INT,
-        );
-
-        $result->bindParam(2, $offset, PDO::PARAM_INT);
-
-        $result->execute();
-
-        $catalog = $result->fetchAll();
-
-        $result->closeCursor();
-
-        return $catalog;
+        $stmt = $this->db->prepare($sql);
+        $stmt->execute($params);
+        return $stmt;
     }
 
-    // Get detailed information for a single item
-    function getById($id)
+    public function getById(int $id): ?array
     {
-        $result = $this->db->prepare('CALL sp_get_item_full_detail (?)'); // use prepare() function
+        return $this->call($this->getByIdProcedure, [$id])->fetch(
+            PDO::FETCH_ASSOC,
+        ) ?:
+            null;
+    }
 
-        $result->bindParam(1, $id, PDO::PARAM_INT);
+    public function getAll(int $limit = null, int $offset = 0): array
+    {
+        return $this->call($this->getAllProcedure, [$limit, $offset])->fetchAll(
+            PDO::FETCH_ASSOC,
+        );
+    }
 
-        $result->execute();
+    public function count(array $params = []): int
+    {
+        $params = array_map(fn($v) => $v === '' ? null : $v, $params);
 
-        $item = $result->fetch(PDO::FETCH_ASSOC);
-
-        // Return null if item does not exist
-        if ($item === false) {
-            $result->closeCursor();
-            return null;
-        }
-
-        $result->nextRowset();
-
-        // Load related people data (actors, authors, etc.)
-        while ($row = $result->fetch(PDO::FETCH_ASSOC)) {
-            $item[strtolower($row['role'])][] = $row['fullname'];
-        }
-
-        $result->closeCursor();
-        return $item;
+        return (int) $this->call(
+            $this->countProcedure,
+            array_values($params),
+        )->fetchColumn();
     }
 }
 ?>

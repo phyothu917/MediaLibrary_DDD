@@ -5,18 +5,18 @@
 
 		<h1>
 		<?php
-		$title = $pageTitle;
+  $title = $pageTitle;
 
-		if (!empty($search)) {
-			$title = 'Search results for "' . htmlspecialchars($search) . '"';
-		}
+  if (!empty($search)) {
+      $title = 'Search results for "' . htmlspecialchars($search) . '"';
+  }
 
-		if (!empty($section)) {
-			$title .= ' in ' . ucfirst($section);
-		}
+  if (!empty($section)) {
+      $title .= ' in ' . ucfirst($section);
+  }
 
-		echo $title;
-		?>
+  echo $title;
+  ?>
 		</h1>
 
 		<?php if (empty($catalog)): ?>
@@ -34,7 +34,7 @@
 
 			<ul class="catalog">
 				<?php foreach ($catalog as $item): ?>
-					<?= ItemView::render($item); ?>
+					<?= ItemView::render($item) ?>
 				<?php endforeach; ?>
 			</ul>
 

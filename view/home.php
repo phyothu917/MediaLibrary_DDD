@@ -1,5 +1,6 @@
 <?php require BASE_PATH . '/view/layout/header.php';
-    require_once BASE_PATH . '/inc/CustomPath.php'; ?>
+require_once BASE_PATH . '/inc/CustomPath.php';
+?>
 
 
 <main class="wrapper">
@@ -7,7 +8,7 @@
 
     <ul class="catalog">
         <?php foreach ($random as $item): ?>
-            <?= ItemView::render($item); ?>
+            <?= ItemView::render($item) ?>
         <?php endforeach; ?>
     </ul>
 </main>

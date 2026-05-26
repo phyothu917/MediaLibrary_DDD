@@ -22,15 +22,13 @@ class DetailsController extends BaseController
         $id = filter_input(INPUT_GET, 'id', FILTER_VALIDATE_INT);
 
         if (!$id) {
-            header('Location: ' . BASE_URL . '/Public/index.php?page=catalog');
-            exit();
+            $this->redirect('index.php?page=catalog');
         }
 
-        $item = $this->catalogService->getById($id);
+        $item = $this->catalogService->getCatalogItem($id);
 
         if (empty($item)) {
-            header('Location: ' . BASE_URL . '/Public/index.php?page=catalog');
-            exit();
+            $this->redirect('index.php?page=catalog');
         }
 
         $pageTitle = $item['title'];

@@ -1,9 +1,9 @@
 <?php
 
 namespace App\Service;
-use App\Contract\BaseRepositoryInterface;
-use App\Repository\BaseCatalogRepository;
-use inc\Database;
+//use App\Contract\BaseRepositoryInterface;
+//use App\Repository\BaseCatalogRepository;
+//use inc\Database;
 /**
  * Base service class
  * Only provides reusable helper methods
@@ -11,42 +11,28 @@ use inc\Database;
  */
 abstract class BaseService
 {
-    /**
-     * Clean string safely
-     */
-    protected function clean(?string $value): ?string
+    protected function clean(?string $v): ?string
     {
-        $value = trim((string)$value);
-
-        return $value === '' ? null : $value;
+        $v = trim((string) $v);
+        return $v === '' ? null : $v;
     }
 
-    /**
-     * Validate page number safely
-     */
-    protected function page(mixed $value): int
+    protected function page($v): int
     {
-        $value = filter_var($value, FILTER_VALIDATE_INT);
-
-        return ($value === false || $value < 1) ? 1 : $value;
+        $v = filter_var($v, FILTER_VALIDATE_INT);
+        return $v === false || $v < 1 ? 1 : $v;
     }
 
-     protected function buildPagination(int $totalItems, int $currentPage): array
+    protected function paginate(int $total, int $page, int $limit = 8): array
     {
-        $itemsPerPage = 8;
+        $pages = max(1, ceil($total / $limit));
 
-        $totalPages = max(1, (int) ceil($totalItems / $itemsPerPage));
-
-        if ($currentPage > $totalPages) {
-            $currentPage = $totalPages;
-        }
-
-        $offset = ($currentPage - 1) * $itemsPerPage;
         return [
-            'limit' => $itemsPerPage,
-            'offset' => $offset,
-            'currentPage' => $currentPage,
-            'totalPages' => $totalPages,
+            'limit' => $limit,
+            'offset' => ($page - 1) * $limit,
+            'page' => min($page, $pages),
+            'pages' => $pages,
         ];
     }
 }
+?>

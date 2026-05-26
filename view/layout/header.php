@@ -5,6 +5,7 @@
     <title><?= htmlspecialchars($pageTitle ?? 'Media Library') ?></title>
 
     <link rel="stylesheet" href="<?= BASE_URL ?>/css/style.css">
+
 </head>
 <body>
 
@@ -21,31 +22,57 @@
             </a>
         </h1>
 
+        <?php
+        $currentPage = $_GET['page'] ?? 'home';
+        $currentCat = $_GET['cat'] ?? null;
+        ?>
         <!-- NAVIGATION -->
         <ul class="nav">
-            <li class="<?= ($section === 'books') ? 'on' : '' ?>">
-                <a href="<?= BASE_URL ?>/Public/index.php?page=catalog&cat=books">
-                    <img src="<?= BASE_URL ?>/img/book.png"> Books
-                </a>
-            </li>
+<li class="<?= $currentPage === 'catalog' && $currentCat === 'books'
+    ? 'on'
+    : '' ?>">
+    <a href="<?= BASE_URL ?>/Public/index.php?page=catalog&cat=books">Books</a>
+</li>
 
-            <li class="<?= ($section === 'movies') ? 'on' : '' ?>">
-                <a href="<?= BASE_URL ?>/Public/index.php?page=catalog&cat=movies">
-                    <img src="<?= BASE_URL ?>/img/movie.png"> Movies
-                </a>
-            </li>
+<li class="<?= $currentPage === 'catalog' && $currentCat === 'movies'
+    ? 'on'
+    : '' ?>">
+    <a href="<?= BASE_URL ?>/Public/index.php?page=catalog&cat=movies">Movies</a>
+</li>
 
-            <li class="<?= ($section === 'music') ? 'on' : '' ?>">
-                <a href="<?= BASE_URL ?>/Public/index.php?page=catalog&cat=music">
-                    <img src="<?= BASE_URL ?>/img/music.png"> Music
-                </a>
-            </li>
+<li class="<?= $currentPage === 'catalog' && $currentCat === 'music'
+    ? 'on'
+    : '' ?>">
+    <a href="<?= BASE_URL ?>/Public/index.php?page=catalog&cat=music">Music</a>
+</li>
 
-            <li class="<?= ($section === 'suggest') ? 'on' : '' ?>">
-                <a href="<?= BASE_URL ?>/Public/index.php?page=suggest">
-                    <img src="<?= BASE_URL ?>/img/suggestion.png"> Suggest
-                </a>
-            </li>
+    <li class="<?= $currentPage === 'suggest' ? 'on' : '' ?>">
+    <a href="<?= BASE_URL ?>/Public/index.php?page=suggest">Suggest</a>
+</li>
+
+    <?php if (!empty($_SESSION['user']['username'])): ?>
+
+    <li>
+        👤 <?= htmlspecialchars($_SESSION['user']['username']) ?>
+    </li>
+
+    <li>
+        <a href="<?= BASE_URL ?>/Public/index.php?page=logout">Logout</a>
+    </li>
+
+<?php else: ?>
+
+    <li class="<?= $currentPage === 'login' ? 'on' : '' ?>">
+    <a href="<?= BASE_URL ?>/Public/index.php?page=login' ? 'on' : '' ?>">
+    <a href="<?= BASE_URL ?>/Public/index.php?page=login">Login</a>
+</li>
+
+<li class="<?= $currentPage === 'register' ? 'on' : '' ?>">
+    <a href="<?= BASE_URL ?>/Public/index.php?page=register">Register</a>
+</li>
+
+<?php endif; ?>
+
         </ul>
 
     </div>
@@ -59,7 +86,9 @@
             <input type="hidden" name="page" value="catalog">
 
             <?php if (!empty($section)): ?>
-                <input type="hidden" name="cat" value="<?= htmlspecialchars($section) ?>">
+                <input type="hidden" name="cat" value="<?= htmlspecialchars(
+                    $section,
+                ) ?>">
             <?php endif; ?>
 
             <label for="s">Search:</label>

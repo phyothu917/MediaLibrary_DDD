@@ -8,17 +8,17 @@ namespace App\Contract;
 interface BaseRepositoryInterface
 {
     /**
+     * Get a single record by ID
+     */
+    public function getById(int $id): ?array;
+
+    /**
      * Get total record count (with optional filters)
      */
-    public function count(array $filters = []);
+    public function count(array $filters = []): int;
 
     /**
      * Get all records with optional pagination
      */
     public function getAll(int $limit = null, int $offset = 0);
-
-    /**
-     * Get a single record by ID
-     */
-    public function getById(int $id);
 }

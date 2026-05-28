@@ -5,8 +5,8 @@ spl_autoload_register(function ($class) {
 
     $paths = [
         'App/Contract/',
-        'Controller/',
-        'Controller/api/',
+        'App/Controller/',
+        'App/Controller/api/',
         'App/Service/',
         'App/Repository/',
         'view/', // ItemView lives here

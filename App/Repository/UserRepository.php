@@ -4,6 +4,7 @@ namespace App\Repository;
 use App\Repository\BaseRepository;
 use PDO;
 use App\Contract\UserInterface;
+use App\Model\User;
 
 class UserRepository extends BaseRepository implements UserInterface
 {
@@ -13,22 +14,40 @@ class UserRepository extends BaseRepository implements UserInterface
 
     protected string $countProcedure = 'sp_count_users';
 
-    public function createUser(
-        string $userName,
-        string $email,
-        string $password,
-    ): bool {
-        return $this->call('sp_create_user', [
-            $userName,
-            $email,
-            $password,
-        ])->rowCount() > 0;
+    protected string $createProcedure = 'sp_create_user';
+    protected string $updateProcedure = 'sp_update_user';
+    protected string $deleteProcedure = 'sp_delete_user';
+
+    /**
+     * Convert database row into User model
+     */
+    protected function map(array $row): User
+    {
+        return User::fromArray($row);
     }
 
-    public function findByEmail(string $email): ?array
+    public function createUser(User $user): bool
+    {
+        return $this->create($user);
+    }
+
+    public function updateUser(int $id, User $user): bool
+    {
+        return $this->update($id, $user);
+    }
+
+    public function deleteUser(int $id): bool
+    {
+        return $this->delete($id);
+    }
+
+    public function findByEmail(string $email): ?User
     {
         $stmt = $this->call('sp_find_user_by_email', [$email]);
-        return $stmt->fetch(PDO::FETCH_ASSOC) ?: null;
+
+        $row = $stmt->fetch(PDO::FETCH_ASSOC);
+
+        return $row ? User::fromArray($row) : null;
     }
 }
 ?>

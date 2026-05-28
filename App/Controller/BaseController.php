@@ -58,8 +58,21 @@ abstract class BaseController
     /**
      * Get POST parameter safely
      */
-    protected function post(string $key, $default = null)
+    // protected function post(string $key, $default = null)
+    // {
+    //     return $_POST[$key] ?? $default;
+    // }
+    protected function post(): array
     {
-        return $_POST[$key] ?? $default;
+        return $_POST ?? [];
+    }
+
+    protected function handleRequestValidation($request, array $data): ?array
+    {
+        if (!$request->validate($data)) {
+            return $request->errors();
+        }
+
+        return null;
     }
 }

@@ -19,30 +19,30 @@ class CatalogService extends BaseService
         $this->repo = $repo;
     }
 
-    public function getCatalogPage(array $q): array
+    public function getCatalogPage(array $query): array
     {
-        $section = $this->clean($q['cat'] ?? null);
-        $search = $this->clean($q['s'] ?? null);
-        $page = $this->page($q['pg'] ?? 1);
+        $section = $this->clean($query['cat'] ?? null);
+        $search = $this->clean($query['s'] ?? null);
+        $page = $this->page($query['pg'] ?? 1);
 
         $total = $this->repo->count([
             'search' => $search,
             'category' => $section,
         ]);
-        $p = $this->paginate($total, $page);
+        $pagination = $this->paginate($total, $page);
 
         $catalog = $this->getCatalogData(
             $search,
             $section,
-            $p['limit'],
-            $p['offset'],
+            $pagination['limit'],
+            $pagination['offset'],
         );
 
         return [
             'catalog' => $catalog,
             'pageTitle' => $this->buildPageTitle($section),
-            'currentPage' => $p['page'],
-            'totalPages' => $p['pages'],
+            'currentPage' => $pagination['page'],
+            'totalPages' => $pagination['pages'],
             'section' => $section,
             'search' => $search,
             'queryString' => $this->buildQueryString($section, $search),

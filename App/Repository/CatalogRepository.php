@@ -17,13 +17,25 @@ class CatalogRepository extends BaseRepository implements
 
     protected string $countProcedure = 'sp_search_catalog_count';
 
-    public function getCategoryCatalog($category, $limit = null, $offset = 0)
+    protected string $createProcedure = 'sp_create_catalog';
+    protected string $updateProcedure = 'sp_update_catalog';
+    protected string $deleteProcedure = 'sp_delete_catalog';
+
+    protected function map(array $row): mixed
     {
-        return $this->call('sp_get_catalog', [
-            $category,
-            $limit,
-            $offset,
-        ])->fetchAll(PDO::FETCH_ASSOC);
+        return $row; // later replace with Catalog model
+    }
+
+    public function getCategoryCatalog(
+        $category,
+        $limit = null,
+        $offset = 0,
+    ): array {
+        $stmt = $this->call('sp_get_catalog', [$category, $limit, $offset]);
+
+        $rows = $stmt->fetchAll(PDO::FETCH_ASSOC);
+
+        return array_map([$this, 'map'], $rows);
     }
 
     public function getSearchCatalog(
@@ -31,20 +43,26 @@ class CatalogRepository extends BaseRepository implements
         $category = null,
         $limit = null,
         $offset = 0,
-    ) {
-        return $this->call('sp_search_catalog', [
+    ): array {
+        $stmt = $this->call('sp_search_catalog', [
             $search,
             $category,
             $limit,
             $offset,
-        ])->fetchAll(PDO::FETCH_ASSOC);
+        ]);
+
+        $rows = $stmt->fetchAll(PDO::FETCH_ASSOC);
+
+        return array_map([$this, 'map'], $rows);
     }
 
-    public function getRandomCatalog()
+    public function getRandomCatalog(): array
     {
-        return $this->query('SELECT * FROM view_random')->fetchAll(
+        $rows = $this->query('SELECT * FROM view_random')->fetchAll(
             PDO::FETCH_ASSOC,
         );
+
+        return array_map([$this, 'map'], $rows);
     }
 }
 ?>

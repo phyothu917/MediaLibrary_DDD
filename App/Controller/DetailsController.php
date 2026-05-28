@@ -25,7 +25,10 @@ class DetailsController extends BaseController
             $this->redirect('index.php?page=catalog');
         }
 
-        $item = $this->catalogService->getCatalogItem($id);
+        $data = $this->catalogService->getCatalogItem($id);
+
+        $item = $data['item'];
+        $authors = $data['relations'];
 
         if (empty($item)) {
             $this->redirect('index.php?page=catalog');

@@ -6,7 +6,7 @@ use inc\Database;
 use App\Service\CatalogService;
 use App\Service\FormatService;
 use App\Service\UserService;
-use App\Service\Validator;
+use App\Validation\Validator;
 
 use App\Repository\UserRepository;
 use App\Repository\CatalogRepository;
@@ -15,6 +15,9 @@ use App\Controller\CatalogController;
 use App\Controller\DetailsController;
 use App\Controller\SuggestController;
 use App\Controller\AuthController;
+
+use App\Request\LoginRequest;
+use App\Request\RegisterUserRequest;
 
 if (!defined('BASE_PATH')) {
     define('BASE_PATH', dirname(__DIR__));
@@ -43,6 +46,7 @@ $formatService = new FormatService();
 $validator = new Validator();
 $userService = new UserService($userRepo, $validator);
 
+$controller = new DetailsController($catalogService);
 
 /* =========================
    Service Map
@@ -65,10 +69,10 @@ $routes = [
     'suggest' => [SuggestController::class, 'index', 'format'],
 
     'login' => [AuthController::class, 'login', 'user'],
-    'login.post' => [AuthController::class, 'login', 'user'],
+    // 'login.post' => [AuthController::class, 'login', 'user'],
 
     'register' => [AuthController::class, 'register', 'user'],
-    'register.post' => [AuthController::class, 'register', 'user'],
+    // 'register.post' => [AuthController::class, 'register', 'user'],
 
     'logout' => [AuthController::class, 'logout', 'user'],
 ];
@@ -78,9 +82,6 @@ $routes = [
 ========================= */
 $page = $_GET['page'] ?? 'home';
 
-if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-    $page .= '.post';
-}
 
 if (isset($routes[$page])) {
     [$controllerClass, $method, $serviceKey] = $routes[$page];
@@ -91,7 +92,24 @@ if (isset($routes[$page])) {
         ? new $controllerClass($service)
         : new $controllerClass();
 
-    $controller->$method();
+    $request = null;
+
+    if ($controllerClass === AuthController::class) {
+        $request = match ($method) {
+            'register' => new RegisterUserRequest(),
+
+            'login' => new LoginRequest(),
+
+            default => null,
+        };
+    }
+
+    if ($request) {
+        $controller->$method($request);
+    } else {
+        $controller->$method();
+    }
+
     exit();
 }
 

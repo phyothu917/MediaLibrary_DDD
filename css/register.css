@@ -1,0 +1,127 @@
+:root {
+    --brand-coral: #ef6f6c;
+    --brand-coral-hover: #d65b58;
+    --background: #ffffff;
+    --surface: #f9f9f9;
+    --text-dark: #333333;
+    --text-muted: #666666;
+    --border-color: #dddddd;
+    --error-bg: #fdf2f2;
+    --error-text: #b91c1c;
+}
+
+.register-wrapper {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 40px 20px;
+    background-color: var(--background);
+}
+
+.register-container {
+    background: var(--surface);
+    padding: 30px;
+    border-radius: 8px;
+    border: 1px solid var(--border-color);
+    width: 100%;
+    max-width: 400px;
+    box-sizing: border-box;
+}
+
+.register-container h2 {
+    margin: 0 0 20px 0;
+    color: var(--text-dark);
+    font-size: 24px;
+    font-weight: 600;
+    text-align: center;
+}
+
+.form-group {
+    margin-bottom: 20px;
+    text-align: left;
+}
+
+.form-group label {
+    display: block;
+    margin-bottom: 8px;
+    color: var(--text-dark);
+    font-size: 14px;
+    font-weight: 600;
+}
+
+.form-group input[type='text'],
+.form-group input[type='email'],
+.form-group input[type='password'] {
+    width: 100%;
+    padding: 10px 12px;
+    font-size: 14px;
+    border: 1px solid var(--border-color);
+    border-radius: 4px;
+    background-color: #ffffff;
+    color: var(--text-dark);
+    transition: border-color 0.2s;
+    box-sizing: border-box;
+}
+
+.form-group input[type='text']:focus,
+.form-group input[type='email']:focus,
+.form-group input[type='password']:focus {
+    outline: none;
+    border-color: var(--brand-coral);
+}
+
+button[type='submit'] {
+    width: 100%;
+    padding: 12px;
+    background-color: var(--brand-coral);
+    color: #ffffff;
+    border: none;
+    border-radius: 4px;
+    font-size: 16px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background-color 0.2s;
+    margin-top: 5px;
+}
+
+button[type='submit']:hover {
+    background-color: var(--brand-coral-hover);
+}
+
+.alert {
+    padding: 10px 12px;
+    border-radius: 4px;
+    font-size: 14px;
+    margin-bottom: 15px;
+    text-align: left;
+}
+
+.alert-error {
+    background-color: var(--error-bg);
+    color: var(--error-text);
+    border: 1px solid #fecaca;
+}
+
+.field-error {
+    color: var(--error-text);
+    font-size: 13px;
+    margin-top: 5px;
+    display: block;
+}
+
+.login-link-text {
+    text-align: center;
+    margin-top: 20px;
+    font-size: 14px;
+    color: var(--text-muted);
+}
+
+.login-link-text a {
+    color: var(--brand-coral);
+    text-decoration: none;
+    font-weight: 600;
+}
+
+.login-link-text a:hover {
+    text-decoration: underline;
+}

@@ -1,8 +1,11 @@
 <?php
 
 namespace App\Controller;
+
 use App\Controller\BaseController;
 use App\Service\UserService;
+use App\Request\LoginRequest;
+use App\Request\RegisterUserRequest;
 
 class AuthController extends BaseController
 {
@@ -13,59 +16,59 @@ class AuthController extends BaseController
         $this->service = $service;
     }
 
-    private function input(array $keys): array
-    {
-        $data = [];
-
-        foreach ($keys as $key) {
-            $data[$key] = $_POST[$key] ?? null;
-        }
-
-        return $data;
-    }
-
-    public function login(): void
+    /*
+    |--------------------------------------------------------------------------
+    | LOGIN
+    |--------------------------------------------------------------------------
+    */
+    public function login(LoginRequest $request): void
     {
         $errors = [];
 
-        /*
-    |--------------------------------------------------------------------------
-    | SUCCESS MESSAGE FROM REGISTER
-    |--------------------------------------------------------------------------
-    */
-
         $success = $_SESSION['success'] ?? null;
-
         unset($_SESSION['success']);
 
-        /*
-    |--------------------------------------------------------------------------
-    | FORM SUBMIT
-    |--------------------------------------------------------------------------
-    */
-
         if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-            $data = $this->input(['email', 'password']);
+            //  echo "<pre>";
+            //         var_dump($_POST);
+            //         echo "</pre>";
 
+            //         $isValid = $request->validate($_POST);
+
+            //         echo "<pre>";
+            //         var_dump($isValid);
+            //         echo "</pre>";
+
+            //         echo "<pre>";
+            //         var_dump($request->errors());
+            //         echo "</pre>";
+
+            //         exit; // stop execution for debugging
+            // GET ALL POST DATA
+            $data = $this->post();
+
+            // VALIDATION (FormRequest)
+            $errors = $this->handleRequestValidation($request, $data);
+
+            if ($errors) {
+                require BASE_PATH . '/view/auth/login.php';
+                return;
+            }
+
+            // SERVICE
             $result = $this->service->login($data);
 
-            /*
-        |--------------------------------------------------------------------------
-        | SUCCESS LOGIN
-        |--------------------------------------------------------------------------
-        */
-
             if ($result['success']) {
-                $_SESSION['user'] = $result['data'];
+                $user = $result['data'];
+
+                $_SESSION['user'] = [
+                    'id' => $user->getId(),
+                    'username' => $user->getUsername(),
+                    'email' => $user->getEmail(),
+                ];
 
                 $this->redirect('index.php?page=home');
             }
-
-            /*
-        |--------------------------------------------------------------------------
-        | FAILED
-        |--------------------------------------------------------------------------
-        */
 
             $errors = $result['errors'] ?? [];
         }
@@ -73,41 +76,47 @@ class AuthController extends BaseController
         require BASE_PATH . '/view/auth/login.php';
     }
 
-    public function register(): void
+    /*
+    |--------------------------------------------------------------------------
+    | REGISTER
+    |--------------------------------------------------------------------------
+    */
+    public function register(RegisterUserRequest $request): void
     {
         $errors = [];
 
         if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-            $data = $this->input([
-                'username',
-                'email',
-                'password',
-                'confirm_password',
-            ]);
+            // GET ALL POST DATA
+            $data = $this->post();
 
+            // VALIDATION
+            $errors = $this->handleRequestValidation($request, $data);
+
+            if ($errors) {
+                require BASE_PATH . '/view/auth/register.php';
+                return;
+            }
+
+            // SERVICE
             $result = $this->service->register($data);
 
-            /*
-        | SUCCESS
-        */
             if ($result['success']) {
                 $_SESSION['success'] = 'Registration successful. Please login.';
 
                 $this->redirect('index.php?page=login');
             }
 
-            /*
-        | FAILED
-        */
             $errors = $result['errors'] ?? [];
         }
 
         require BASE_PATH . '/view/auth/register.php';
     }
 
-    /**
-     * Logout user
-     */
+    /*
+    |--------------------------------------------------------------------------
+    | LOGOUT
+    |--------------------------------------------------------------------------
+    */
     public function logout(): void
     {
         $_SESSION = [];

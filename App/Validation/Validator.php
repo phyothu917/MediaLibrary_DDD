@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Service;
+namespace App\Validation;
 
 class Validator
 {
@@ -8,6 +8,8 @@ class Validator
 
     public function validate(array $data, array $rules): bool
     {
+        $this->reset();
+
         foreach ($rules as $field => $ruleSet) {
             $value = $data[$field] ?? null;
 

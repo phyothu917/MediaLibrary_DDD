@@ -371,7 +371,11 @@ CREATE PROCEDURE sp_find_user_by_email(
     IN p_email VARCHAR(150)
 )
 BEGIN
-    SELECT id, username, email, password
+    SELECT 
+        id,
+        username,
+        email,
+        password AS password_hash
     FROM users
     WHERE email = p_email
     LIMIT 1;
@@ -438,5 +442,80 @@ CREATE PROCEDURE sp_count_users()
 BEGIN
     SELECT COUNT(*) FROM users;
 END $$
+
+DELIMITER ;
+
+
+-- =========================================
+-- Upate User
+-- =========================================
+DELIMITER //
+
+CREATE PROCEDURE sp_update_user(
+    IN p_id INT,
+    IN p_username VARCHAR(100),
+    IN p_email VARCHAR(150)
+)
+BEGIN
+    UPDATE users
+    SET
+        username = p_username,
+        email = p_email
+    WHERE id = p_id;
+END //
+
+DELIMITER ;
+
+-- =========================================
+-- Delete User
+-- =========================================
+DELIMITER //
+
+CREATE PROCEDURE sp_delete_user(
+    IN p_id INT
+)
+BEGIN
+    DELETE FROM users
+    WHERE id = p_id;
+END //
+
+DELIMITER ;
+
+-- =========================================
+-- Create Catalog Item
+-- =========================================
+DELIMITER //
+
+CREATE PROCEDURE sp_create_catalog(
+    IN p_title VARCHAR(255),
+    IN p_category VARCHAR(100),
+    IN p_year INT
+)
+BEGIN
+    INSERT INTO catalog (title, category, year)
+    VALUES (p_title, p_category, p_year);
+END //
+
+DELIMITER ;
+
+-- =========================================
+-- Update Catalog Item
+-- =========================================
+DELIMITER //
+
+CREATE PROCEDURE sp_update_catalog(
+    IN p_id INT,
+    IN p_title VARCHAR(255),
+    IN p_category VARCHAR(100),
+    IN p_year INT
+)
+BEGIN
+    UPDATE catalog
+    SET
+        title = p_title,
+        category = p_category,
+        year = p_year
+    WHERE id = p_id;
+END //
 
 DELIMITER ;

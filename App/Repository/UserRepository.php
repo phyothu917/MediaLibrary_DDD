@@ -5,6 +5,7 @@ use App\Repository\BaseRepository;
 use PDO;
 use App\Contract\UserInterface;
 use App\Model\User;
+use App\Mapper\UserMapper;
 
 class UserRepository extends BaseRepository implements UserInterface
 {
@@ -18,22 +19,27 @@ class UserRepository extends BaseRepository implements UserInterface
     protected string $updateProcedure = 'sp_update_user';
     protected string $deleteProcedure = 'sp_delete_user';
 
-    /**
-     * Convert database row into User model
-     */
-    protected function map(array $row): User
+    private UserMapper $mapper;
+
+    public function __construct(PDO $db, UserMapper $mapper)
     {
-        return User::fromArray($row);
+        parent::__construct($db);
+        $this->mapper = $mapper;
     }
 
-    public function createUser(User $user): bool
+    protected function map(array $row): mixed
     {
-        return $this->create($user);
+        return $this->mapper->toModel($row);
     }
 
-    public function updateUser(int $id, User $user): bool
+    public function createUser(array $data): bool
     {
-        return $this->update($id, $user);
+        return $this->create($data);
+    }
+
+    public function updateUser(int $id, array $data): bool
+    {
+        return $this->update($id, $data);
     }
 
     public function deleteUser(int $id): bool
@@ -44,10 +50,9 @@ class UserRepository extends BaseRepository implements UserInterface
     public function findByEmail(string $email): ?User
     {
         $stmt = $this->call('sp_find_user_by_email', [$email]);
-
         $row = $stmt->fetch(PDO::FETCH_ASSOC);
 
-        return $row ? User::fromArray($row) : null;
+        return $row ? $this->mapper->toModel($row) : null;
     }
 }
 ?>

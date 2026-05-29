@@ -3,72 +3,60 @@
 namespace App\Service;
 
 use App\Contract\UserInterface;
-use App\Model\User;
+
+use App\Mapper\UserMapper;
+use App\DTO\Request\UserRegisterDTO;
+use App\DTO\Request\UserLoginDTO;
+
+use App\DTO\Response\UserResponseDTO;
+
+use App\Exceptions\AuthenticationException;
+use App\Exceptions\ValidationException;
 
 class UserService
 {
     private UserInterface $repo;
+    private UserMapper $mapper;
 
-    public function __construct(UserInterface $repo)
+    public function __construct(UserInterface $repo, UserMapper $mapper)
     {
         $this->repo = $repo;
+        $this->mapper = $mapper;
     }
 
-    public function register(array $data): array
+    public function register(UserRegisterDTO $dto): UserResponseDTO
     {
-        // check email exists
-        if ($this->repo->findByEmail($data['email'])) {
-            return [
-                'success' => false,
-                'message' => 'Email already exists',
-                'errors' => ['email' => ['Email already exists']],
-                'data' => null,
-            ];
+        if ($this->repo->findByEmail($dto->email)) {
+            throw new ValidationException('Email already exists', [
+                'email' => ['Email already exists'],
+            ]);
         }
 
-        // validate + hash password HERE (Service responsibility)
-        $username = $data['username'];
-        $email = $data['email'];
-        $passwordHash = password_hash($data['password'], PASSWORD_BCRYPT);
+        $hashed = password_hash($dto->password, PASSWORD_BCRYPT);
 
-        // create USER OBJECT (NOT raw password hashing here)
-        $user = new User(
-            null,
-            $data['username'],
-            $data['email'],
-            password_hash($data['password'], PASSWORD_BCRYPT),
-        );
+        $data = $this->mapper->toRegisterArray($dto, $hashed);
 
-        $ok = $this->repo->createUser($user);
+        if (!$this->repo->createUser($data)) {
+            throw new \RuntimeException('Registration failed');
+        }
 
-        return [
-            'success' => $ok,
-            'message' => $ok
-                ? 'Registration successful'
-                : 'Registration failed',
-            'errors' => [],
-            'data' => null,
-        ];
+        $user = $this->repo->findByEmail($dto->email);
+
+        return $this->mapper->toResponse($user);
     }
 
-    public function login(array $data): array
+    public function login(UserLoginDTO $dto): UserResponseDTO
     {
-        $user = $this->repo->findByEmail($data['email']);
+        $user = $this->repo->findByEmail($dto->email);
 
-        if (!$user || !$user->verifyPassword($data['password'])) {
-            return [
-                'success' => false,
-                'message' => 'Invalid email or password',
-                'errors' => ['general' => ['Invalid email or password']],
-                'data' => null,
-            ];
+        if (!$user) {
+            throw new AuthenticationException('Invalid email or password');
         }
 
-        return [
-            'success' => true,
-            'message' => 'Login successful',
-            'errors' => [],
-            'data' => $user, // NOT full object
-        ];
+        if (!$user->verifyPassword($dto->password)) {
+            throw new AuthenticationException('Invalid email or password');
+        }
+
+        return $this->mapper->toResponse($user);
     }
 }

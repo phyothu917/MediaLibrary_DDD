@@ -7,16 +7,15 @@ use App\Validation\Validator;
 abstract class FormRequest
 {
     protected Validator $validator;
+    protected array $errors = [];
 
     public function __construct()
     {
         $this->validator = new Validator();
     }
 
-    // Every child request MUST define rules
     abstract public function rules(): array;
 
-    // Validate request data
     public function validate(array $data): bool
     {
         $result = $this->validator->validate($data, $this->rules());
@@ -28,11 +27,10 @@ abstract class FormRequest
         return $result;
     }
 
-    // Return validation errors
     public function errors(): array
     {
-        return $this->validator->errors();
+        return $this->errors;
     }
-
 }
+
 ?>

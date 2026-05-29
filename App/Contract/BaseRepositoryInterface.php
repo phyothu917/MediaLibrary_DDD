@@ -1,6 +1,5 @@
 <?php
 namespace App\Contract;
-use App\Model\User;
 /**
  * Base interface for all repository classes
  * Provides common data access patterns
@@ -8,11 +7,11 @@ use App\Model\User;
 
 interface BaseRepositoryInterface
 {
-    public function create(object $model): bool;
+    public function create(array $params): bool;
 
-    public function update(int $id, object $model): bool;
+    public function update(int $id, array $params): bool;
 
-    public function delete(object $model): bool;
+    public function delete(int $id): bool;
     /**
      * Get a single record by ID
      */

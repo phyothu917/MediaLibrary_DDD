@@ -6,7 +6,6 @@ use inc\Database;
 use App\Service\CatalogService;
 use App\Service\FormatService;
 use App\Service\UserService;
-use App\Validation\Validator;
 
 use App\Repository\UserRepository;
 use App\Repository\CatalogRepository;
@@ -19,6 +18,10 @@ use App\Controller\AuthController;
 use App\Request\LoginRequest;
 use App\Request\RegisterUserRequest;
 
+use App\Mapper\UserMapper;
+
+use App\Handler\GlobalExceptionHandler;
+
 if (!defined('BASE_PATH')) {
     define('BASE_PATH', dirname(__DIR__));
 }
@@ -26,7 +29,7 @@ if (!defined('BASE_PATH')) {
 require_once BASE_PATH . '/vendor/autoload.php';
 
 session_start();
-
+set_exception_handler([GlobalExceptionHandler::class, 'handle']);
 /* Load ENV */
 $dotenv = Dotenv::createImmutable(__DIR__ . '/../');
 $dotenv->load();
@@ -35,16 +38,17 @@ $dotenv->load();
 $database = new Database();
 $db = $database->getConnection();
 
+$userMapper = new UserMapper();
+
 /* REPOSITORIES */
 $catalogRepo = new CatalogRepository($db);
-$userRepo = new UserRepository($db);
+$userRepo = new UserRepository($db, $userMapper);
 
 /* SERVICES */
 $catalogService = new CatalogService($catalogRepo);
 $formatService = new FormatService();
 
-$validator = new Validator();
-$userService = new UserService($userRepo, $validator);
+$userService = new UserService($userRepo, $userMapper);
 
 $controller = new DetailsController($catalogService);
 
@@ -82,26 +86,41 @@ $routes = [
 ========================= */
 $page = $_GET['page'] ?? 'home';
 
-
 if (isset($routes[$page])) {
     [$controllerClass, $method, $serviceKey] = $routes[$page];
 
-    $service = $services[$serviceKey] ?? null;
+    [$controllerClass, $method, $serviceKey] = $routes[$page];
 
-    $controller = $service
-        ? new $controllerClass($service)
-        : new $controllerClass();
+    switch ($controllerClass) {
+        case AuthController::class:
+            $controller = new AuthController($userService, $userMapper);
 
-    $request = null;
+            $request = match ($method) {
+                'login' => new LoginRequest(),
+                'register' => new RegisterUserRequest(),
+                default => null,
+            };
+            break;
 
-    if ($controllerClass === AuthController::class) {
-        $request = match ($method) {
-            'register' => new RegisterUserRequest(),
+        case CatalogController::class:
+            $controller = new CatalogController($catalogService);
+            $request = null;
+            break;
 
-            'login' => new LoginRequest(),
+        case DetailsController::class:
+            $controller = new DetailsController($catalogService);
+            $request = null;
+            break;
 
-            default => null,
-        };
+        case SuggestController::class:
+            $controller = new SuggestController($formatService);
+            $request = null;
+            break;
+
+        default:
+            $controller = new $controllerClass();
+            $request = null;
+            break;
     }
 
     if ($request) {

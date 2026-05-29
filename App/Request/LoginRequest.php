@@ -1,5 +1,6 @@
 <?php
 namespace App\Request;
+use App\DTO\Request\UserLoginDTO;
 
 class LoginRequest extends FormRequest
 {
@@ -16,6 +17,11 @@ class LoginRequest extends FormRequest
                 'min' => 6,
             ],
         ];
+    }
+
+    public function toDTO(array $data): UserLoginDTO
+    {
+        return new UserLoginDTO($data['email'], $data['password']);
     }
 }
 ?>

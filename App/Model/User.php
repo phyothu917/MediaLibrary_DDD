@@ -75,31 +75,10 @@ class User
         return $this->passwordHash;
     }
 
-    /** DB Mapping */
-    public static function fromArray(array $data): self
-    {
-        return new self(
-            (int) $data['id'],
-            $data['username'],
-            $data['email'],
-            $data['password_hash'], // must be hashed password from DB
-        );
-    }
-
     /** Password Verification */
     public function verifyPassword(string $password): bool
     {
         return password_verify($password, $this->passwordHash);
-    }
-
-    /** Convert User object to array / Controlled Output */
-    public function toArray(): array
-    {
-        return [
-            'username' => $this->username,
-            'email' => $this->email,
-            'password_hash' => $this->passwordHash,
-        ];
     }
 }
 ?>

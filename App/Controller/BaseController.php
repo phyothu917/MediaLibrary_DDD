@@ -67,12 +67,18 @@ abstract class BaseController
         return $_POST ?? [];
     }
 
-    protected function handleRequestValidation($request, array $data): ?array
-    {
-        if (!$request->validate($data)) {
-            return $request->errors();
-        }
+    protected function error(
+        int $code,
+        string $message,
+        array $errors = [],
+    ): void {
+        http_response_code($code);
 
-        return null;
+        $code = $code;
+        $message = $message;
+        $errors = $errors;
+
+        require BASE_PATH . '/view/errors/error.php';
+        exit();
     }
 }

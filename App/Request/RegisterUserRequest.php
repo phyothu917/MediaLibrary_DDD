@@ -1,5 +1,6 @@
 <?php
 namespace App\Request;
+use App\DTO\Request\UserRegisterDTO;
 
 class RegisterUserRequest extends FormRequest
 {
@@ -29,6 +30,15 @@ class RegisterUserRequest extends FormRequest
                 'match' => 'password',
             ],
         ];
+    }
+
+    public function toDTO(array $data): UserRegisterDTO
+    {
+        return new UserRegisterDTO(
+            $data['username'],
+            $data['email'],
+            $data['password'],
+        );
     }
 }
 ?>

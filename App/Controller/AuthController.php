@@ -4,16 +4,21 @@ namespace App\Controller;
 
 use App\Controller\BaseController;
 use App\Service\UserService;
+
 use App\Request\LoginRequest;
 use App\Request\RegisterUserRequest;
+
+use App\Mapper\UserMapper;
 
 class AuthController extends BaseController
 {
     private UserService $service;
+    private UserMapper $mapper;
 
-    public function __construct(UserService $service)
+    public function __construct(UserService $service, UserMapper $mapper)
     {
         $this->service = $service;
+        $this->mapper = $mapper;
     }
 
     /*
@@ -23,57 +28,42 @@ class AuthController extends BaseController
     */
     public function login(LoginRequest $request): void
     {
-        $errors = [];
-
         $success = $_SESSION['success'] ?? null;
         unset($_SESSION['success']);
 
-        if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-            //  echo "<pre>";
-            //         var_dump($_POST);
-            //         echo "</pre>";
-
-            //         $isValid = $request->validate($_POST);
-
-            //         echo "<pre>";
-            //         var_dump($isValid);
-            //         echo "</pre>";
-
-            //         echo "<pre>";
-            //         var_dump($request->errors());
-            //         echo "</pre>";
-
-            //         exit; // stop execution for debugging
-            // GET ALL POST DATA
-            $data = $this->post();
-
-            // VALIDATION (FormRequest)
-            $errors = $this->handleRequestValidation($request, $data);
-
-            if ($errors) {
-                require BASE_PATH . '/view/auth/login.php';
-                return;
-            }
-
-            // SERVICE
-            $result = $this->service->login($data);
-
-            if ($result['success']) {
-                $user = $result['data'];
-
-                $_SESSION['user'] = [
-                    'id' => $user->getId(),
-                    'username' => $user->getUsername(),
-                    'email' => $user->getEmail(),
-                ];
-
-                $this->redirect('index.php?page=home');
-            }
-
-            $errors = $result['errors'] ?? [];
+        if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+            require BASE_PATH . '/view/auth/login.php';
+            return;
         }
 
-        require BASE_PATH . '/view/auth/login.php';
+        $data = $this->post();
+
+        // 1. VALIDATION → throw exception
+        // 1. Validate
+        if (!$request->validate($data)) {
+            $errors = $request->errors();
+
+            // IMPORTANT: stay on same page
+            require BASE_PATH . '/view/auth/login.php';
+            return;
+        }
+
+        // 2. DTO mapping
+        $dto = $request->toDTO($data);
+
+        // 3. SERVICE CALL (NO response checking anymore)
+        $responseUser = $this->service->login($dto);
+
+        $_SESSION['user'] = [
+            'id' => $responseUser->id,
+            'username' => $responseUser->username,
+            'email' => $responseUser->email,
+        ];
+
+        $this->redirect('index.php?page=home');
+
+        var_dump($user);
+        exit();
     }
 
     /*
@@ -83,33 +73,26 @@ class AuthController extends BaseController
     */
     public function register(RegisterUserRequest $request): void
     {
-        $errors = [];
-
-        if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-            // GET ALL POST DATA
-            $data = $this->post();
-
-            // VALIDATION
-            $errors = $this->handleRequestValidation($request, $data);
-
-            if ($errors) {
-                require BASE_PATH . '/view/auth/register.php';
-                return;
-            }
-
-            // SERVICE
-            $result = $this->service->register($data);
-
-            if ($result['success']) {
-                $_SESSION['success'] = 'Registration successful. Please login.';
-
-                $this->redirect('index.php?page=login');
-            }
-
-            $errors = $result['errors'] ?? [];
+        if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+            require BASE_PATH . '/view/auth/register.php';
+            return;
         }
 
-        require BASE_PATH . '/view/auth/register.php';
+        $data = $this->post();
+
+        if (!$request->validate($data)) {
+            $errors = $request->errors();
+            require BASE_PATH . '/view/auth/register.php';
+            return;
+        }
+
+        $dto = $request->toDTO($data);
+
+        $this->service->register($dto);
+
+        $_SESSION['success'] = 'Registration successful';
+
+        $this->redirect('index.php?page=login');
     }
 
     /*

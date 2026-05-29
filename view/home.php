@@ -7,9 +7,11 @@ require_once BASE_PATH . '/inc/CustomPath.php';
     <h2 class="title">May we suggest something?</h2>
 
     <ul class="catalog">
-        <?php foreach ($random as $item): ?>
-            <?= ItemView::render($item) ?>
-        <?php endforeach; ?>
+        <?php if (!empty($random) && is_array($random)): ?>
+    <?php foreach ($random as $item): ?>
+        <?= ItemView::render($item) ?>
+    <?php endforeach; ?>
+<?php endif; ?>
     </ul>
 </main>
 

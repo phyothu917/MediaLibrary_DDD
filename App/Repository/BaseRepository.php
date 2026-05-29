@@ -55,50 +55,37 @@ abstract class BaseRepository implements BaseRepositoryInterface
 
     abstract protected function map(array $row): mixed;
 
-    protected function toArray(object $model): array
+    public function create(array $params): bool
     {
-        return $model->toArray();
+        return $this->call($this->createProcedure, $params)->rowCount() > 0;
     }
 
-    public function create(object $model): bool
-    {
-        return $this->call(
-            $this->createProcedure,
-            $this->toArray($model),
-        )->rowCount() > 0;
-    }
-
-    public function update(int $id, object $model): bool
+    public function update(int $id, array $params): bool
     {
         return $this->call(
             $this->updateProcedure,
-            array_merge([$id], $this->toArray($model)),
+            array_merge([$id], $params),
         )->rowCount() > 0;
     }
 
-    public function delete(object $model): bool
+    public function delete(int $id): bool
     {
-        return $this->call($this->deleteProcedure, [
-            $model->getId(),
-        ])->rowCount() > 0;
+        return $this->call($this->deleteProcedure, [$id])->rowCount() > 0;
     }
 
     public function getById(int $id): mixed
     {
         $stmt = $this->call($this->getByIdProcedure, [$id]);
-
         $row = $stmt->fetch(PDO::FETCH_ASSOC);
 
-        return $row ? $this->map($row) : null;
+        return $row ?: null;
     }
 
     public function getAll(int $limit = null, int $offset = 0): array
     {
         $stmt = $this->call($this->getAllProcedure, [$limit, $offset]);
 
-        $rows = $stmt->fetchAll(PDO::FETCH_ASSOC);
-
-        return array_map([$this, 'map'], $rows);
+        return $stmt->fetchAll(PDO::FETCH_ASSOC);
     }
 
     public function count(array $params = []): int

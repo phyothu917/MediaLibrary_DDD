@@ -3,6 +3,7 @@
 namespace App\Service;
 
 use App\Contract\CatalogRepositoryInterface;
+use App\Exceptions\NotFoundException;
 //use App\Repository\CatalogRepository;
 //use inc\Database;
 
@@ -107,7 +108,13 @@ class CatalogService extends BaseService
 
     public function getCatalogItem(int $id): ?array
     {
-        return $this->repo->getById($id);
+        $item = $this->repo->getById($id);
+
+    if (!$item) {
+        throw new NotFoundException("Catalog item not found");
+    }
+
+    return $item;
     }
 }
 ?>

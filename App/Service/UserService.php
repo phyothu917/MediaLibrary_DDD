@@ -12,6 +12,7 @@ use App\DTO\Response\UserResponseDTO;
 
 use App\Exceptions\AuthenticationException;
 use App\Exceptions\ValidationException;
+use App\Model\User;
 
 class UserService
 {
@@ -34,15 +35,17 @@ class UserService
 
         $hashed = password_hash($dto->password, PASSWORD_BCRYPT);
 
-        $data = $this->mapper->toRegisterArray($dto, $hashed);
+        $userModel = $this->mapper->toModel($dto, $hashed);
+        //$this->repo->createUser($userModel);
 
-        if (!$this->repo->createUser($data)) {
+        $createdUser = $this->repo->createUser($userModel);
+        if (!$createdUser) {
             throw new \RuntimeException('Registration failed');
         }
 
-        $user = $this->repo->findByEmail($dto->email);
+        $savedUser = $this->repo->findByEmail($dto->email);
 
-        return $this->mapper->toResponse($user);
+        return $this->mapper->toResponse($savedUser);
     }
 
     public function login(UserLoginDTO $dto): UserResponseDTO

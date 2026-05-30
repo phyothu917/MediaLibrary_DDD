@@ -27,14 +27,14 @@ class UserRepository extends BaseRepository implements UserInterface
         $this->mapper = $mapper;
     }
 
-    protected function map(array $row): mixed
+    protected function map(array $row): User
     {
-        return $this->mapper->toModel($row);
+        return $this->mapper->fromArray($row);
     }
 
-    public function createUser(array $data): bool
+    public function createUser(User $user): bool
     {
-        return $this->create($data);
+        return $this->create($this->mapper->toArray($user));
     }
 
     public function updateUser(int $id, array $data): bool
@@ -52,7 +52,7 @@ class UserRepository extends BaseRepository implements UserInterface
         $stmt = $this->call('sp_find_user_by_email', [$email]);
         $row = $stmt->fetch(PDO::FETCH_ASSOC);
 
-        return $row ? $this->mapper->toModel($row) : null;
+        return $row ? $this->map($row) : null;
     }
 }
 ?>

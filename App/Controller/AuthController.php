@@ -8,17 +8,15 @@ use App\Service\UserService;
 use App\Request\LoginRequest;
 use App\Request\RegisterUserRequest;
 
-use App\Mapper\UserMapper;
+use App\Exceptions\AuthenticationException;
 
 class AuthController extends BaseController
 {
     private UserService $service;
-    private UserMapper $mapper;
 
-    public function __construct(UserService $service, UserMapper $mapper)
+    public function __construct(UserService $service)
     {
         $this->service = $service;
-        $this->mapper = $mapper;
     }
 
     /*
@@ -51,8 +49,9 @@ class AuthController extends BaseController
         // 2. DTO mapping
         $dto = $request->toDTO($data);
 
-        // 3. SERVICE CALL (NO response checking anymore)
-        $responseUser = $this->service->login($dto);
+        try {
+            // 3. SERVICE CALL (NO response checking anymore)
+            $responseUser = $this->service->login($dto);
 
         $_SESSION['user'] = [
             'id' => $responseUser->id,
@@ -60,10 +59,12 @@ class AuthController extends BaseController
             'email' => $responseUser->email,
         ];
 
-        $this->redirect('index.php?page=home');
-
-        var_dump($user);
-        exit();
+            $this->redirect('index.php?page=home');
+        } catch (AuthenticationException $e) {
+            // Handle exceptions (e.g., authentication failure)
+            $error = $e->getMessage();
+            require BASE_PATH . '/view/auth/login.php';
+        }
     }
 
     /*

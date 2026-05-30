@@ -3,7 +3,8 @@ namespace App\Repository;
 use App\Contract\BaseRepositoryInterface;
 use PDO;
 use PDOStatement;
-use App\Model\User;
+use App\Exceptions\DatabaseException;
+use PDOException;
 /**
  * Handles catalog database operations using PDO
  * and communicates with stored procedures.
@@ -30,17 +31,19 @@ abstract class BaseRepository implements BaseRepositoryInterface
 
     protected function call(string $sp, array $params = []): PDOStatement
     {
-        $placeholders = implode(',', array_fill(0, count($params), '?'));
-        $stmt = $this->db->prepare("CALL {$sp}({$placeholders})");
-        $stmt->execute($this->sanitizeParams(array_values($params)));
-        return $stmt;
+        return $this->safeExecute(function () use ($sp, $params) {
+            $placeholders = implode(',', array_fill(0, count($params), '?'));
+            $stmt = $this->db->prepare("CALL {$sp}({$placeholders})");
+            $stmt->execute($params);
+            return $stmt;
+        });
     }
 
     protected function query(string $sql, array $params = []): PDOStatement
     {
-        $stmt = $this->db->prepare($sql);
-        $stmt->execute($params);
-        return $stmt;
+        return $this->safeExecute(function () use ($sql) {
+            return $this->db->query($sql);
+        });
     }
 
     protected function sanitizeParams(array $params): array
@@ -51,6 +54,18 @@ abstract class BaseRepository implements BaseRepositoryInterface
             }
             return $value;
         }, $params);
+    }
+
+    protected function safeExecute(callable $callback)
+    {
+        try {
+            return $callback();
+        } catch (PDOException $e) {
+            // Log real error internally (optional but recommended)
+            error_log($e->getMessage());
+
+            throw new DatabaseException('Database operation failed');
+        }
     }
 
     abstract protected function map(array $row): mixed;
@@ -79,12 +94,14 @@ abstract class BaseRepository implements BaseRepositoryInterface
         $row = $stmt->fetch(PDO::FETCH_ASSOC);
 
         return $row ?: null;
+        
     }
 
     public function getAll(int $limit = null, int $offset = 0): array
     {
-        $stmt = $this->call($this->getAllProcedure, [$limit, $offset]);
-
+        $stmt = $this->safeExecute(function () use ($limit, $offset) {
+            return $this->call($this->getAllProcedure, [$limit, $offset]);
+        });
         return $stmt->fetchAll(PDO::FETCH_ASSOC);
     }
 

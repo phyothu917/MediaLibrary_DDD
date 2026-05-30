@@ -6,10 +6,10 @@
     <div class="login-container">
         <h2>Login</h2>
 
-        <?php if (!empty($errors['general'])): ?>
+        <?php if (!empty($error)): ?>
 
     <div class="alert alert-error">
-        <?= htmlspecialchars($errors['general'][0]) ?>
+        <?= htmlspecialchars($error) ?>
     </div>
 
 <?php endif; ?>

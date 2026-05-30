@@ -3,7 +3,7 @@
 namespace App\Controller;
 
 use App\Service\CatalogService;
-
+use App\Exceptions\NotFoundException;
 /**
  * Handles displaying detailed information
  * for a single catalog item.
@@ -22,20 +22,12 @@ class DetailsController extends BaseController
         $id = filter_input(INPUT_GET, 'id', FILTER_VALIDATE_INT);
 
         if (!$id) {
-            $this->redirect('index.php?page=catalog');
+            throw new NotFoundException('Invalid catalog ID');
         }
 
         $data = $this->catalogService->getCatalogItem($id);
 
-        $item = $data['item'];
-        $authors = $data['relations'];
-
-        if (empty($item)) {
-            $this->redirect('index.php?page=catalog');
-        }
-
-        $pageTitle = $item['title'];
-        $section = $item['category'];
+        $item = $data;
 
         require BASE_PATH . '/view/details.php';
     }

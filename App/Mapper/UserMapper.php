@@ -8,7 +8,7 @@ use App\DTO\Request\UserRegisterDTO;
 
 class UserMapper
 {
-    public function toModel(array $row): User
+    public function fromArray(array $row): User
     {
         return new User(
             (int) $row['id'],
@@ -27,14 +27,17 @@ class UserMapper
         );
     }
 
-    public function toRegisterArray(
-        UserRegisterDTO $dto,
-        string $hashedPassword,
-    ): array {
+    public function toModel(UserRegisterDTO $dto, string $hashedPassword): User
+    {
+        return new User(null, $dto->username, $dto->email, $hashedPassword);
+    }
+
+    public function toArray(User $user): array
+    {
         return [
-            'username' => $dto->username,
-            'email' => $dto->email,
-            'password_hash' => $hashedPassword,
+            'username' => $user->getUsername(),
+            'email' => $user->getEmail(),
+            'password_hash' => $user->getPasswordHash(),
         ];
     }
 }

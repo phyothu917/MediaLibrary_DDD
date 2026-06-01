@@ -1,26 +1,32 @@
 <?php
 
 use Dotenv\Dotenv;
-use inc\Database;
+use App\Shared\Infrastructure\Database\Database;
 
-use App\Service\CatalogService;
-use App\Service\FormatService;
-use App\Service\UserService;
+use App\Format\Application\Service\FormatService;
 
-use App\Repository\UserRepository;
-use App\Repository\CatalogRepository;
+use App\User\Application\UseCase\LoginUser;
+use App\User\Application\UseCase\RegisterUser;
 
-use App\Controller\CatalogController;
-use App\Controller\DetailsController;
-use App\Controller\SuggestController;
-use App\Controller\AuthController;
+use App\User\Infrastructure\Repository\UserRepository;
+use App\Catalog\Infrastructure\Repository\CatalogRepository;
 
-use App\Request\LoginRequest;
-use App\Request\RegisterUserRequest;
+use App\Catalog\Presentation\Controller\CatalogController;
+use App\Catalog\Presentation\Controller\DetailsController;
+use App\Format\Presentation\Controller\SuggestController;
+use App\User\Presentation\Controller\AuthController;
 
-use App\Mapper\UserMapper;
+use App\User\Presentation\Request\LoginRequest;
+use App\User\Presentation\Request\RegisterUserRequest;
 
-use App\Handler\GlobalExceptionHandler;
+use App\User\Infrastructure\Mapper\UserMapper;
+
+
+use App\Shared\Infrastructure\Exceptions\GlobalExceptionHandler;
+
+use App\Catalog\Application\UseCase\GetCatalogPage;
+use App\Catalog\Application\UseCase\GetCatalogItem;
+use App\Catalog\Application\UseCase\GetHomePage;
 
 if (!defined('BASE_PATH')) {
     define('BASE_PATH', dirname(__DIR__));
@@ -45,20 +51,25 @@ $catalogRepo = new CatalogRepository($db);
 $userRepo = new UserRepository($db, $userMapper);
 
 /* SERVICES */
-$catalogService = new CatalogService($catalogRepo);
+$getCatalogPage = new GetCatalogPage($catalogRepo);
+$getCatalogItem = new GetCatalogItem($catalogRepo);
+$getHomePage = new GetHomePage($catalogRepo);
 $formatService = new FormatService();
 
-$userService = new UserService($userRepo, $userMapper);
+$loginUser = new LoginUser($userRepo, $userMapper);
+$registerUser = new RegisterUser($userRepo, $userMapper);
 
-$controller = new DetailsController($catalogService);
 
 /* =========================
    Service Map
 ========================= */
 $services = [
-    'catalog' => $catalogService,
+    'catalog' => $getCatalogPage,
     'format' => $formatService,
-    'user' => $userService,
+    'user' => [
+        'login' => $loginUser,
+        'register' => $registerUser,
+    ],
 ];
 
 /* =========================
@@ -93,7 +104,7 @@ if (isset($routes[$page])) {
 
     switch ($controllerClass) {
         case AuthController::class:
-            $controller = new AuthController($userService, $userMapper);
+            $controller = new AuthController($loginUser, $registerUser);
 
             $request = match ($method) {
                 'login' => new LoginRequest(),
@@ -103,12 +114,13 @@ if (isset($routes[$page])) {
             break;
 
         case CatalogController::class:
-            $controller = new CatalogController($catalogService);
+            $controller = new CatalogController($getHomePage,
+    $getCatalogPage);
             $request = null;
             break;
 
         case DetailsController::class:
-            $controller = new DetailsController($catalogService);
+            $controller = new DetailsController($getCatalogItem);
             $request = null;
             break;
 

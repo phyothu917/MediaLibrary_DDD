@@ -5,6 +5,8 @@
     <?php return; ?>
 <?php endif; ?>
 
+<?php $category = strtolower($item['category'] ?? ''); ?>
+
 <div class="section page">
     <div class="wrapper">
 
@@ -12,6 +14,7 @@
 
         <div class="media-container">
 
+            <!-- IMAGE -->
             <div class="media-picture">
                 <img
                     src="<?= BASE_URL .
@@ -21,6 +24,7 @@
                 />
             </div>
 
+            <!-- DETAILS -->
             <div class="media-details">
 
                 <h1><?= htmlspecialchars($item['title'] ?? '') ?></h1>
@@ -48,32 +52,68 @@
                         <td><?= htmlspecialchars($item['year'] ?? '') ?></td>
                     </tr>
 
-                    <?php if (($item['category'] ?? '') === 'books'): ?>
+                    <!-- BOOKS -->
+                    <?php if ($category === 'books'): ?>
                         <tr>
                             <th>Authors</th>
-                            <td><?= implode(', ', $item['authors'] ?? []) ?:
-                                'N/A' ?></td>
+                            <td>
+                                <?= !empty($item['authors'])
+                                    ? htmlspecialchars(
+                                        implode(', ', $item['authors']),
+                                    )
+                                    : 'N/A' ?>
+                            </td>
                         </tr>
 
-                    <?php elseif (($item['category'] ?? '') === 'movies'): ?>
+                        <tr>
+                            <th>Publisher</th>
+                            <td>
+                                <?= htmlspecialchars(
+                                    $item['publisher'] ?? 'N/A',
+                                ) ?>
+                            </td>
+                        </tr>
+
+                        <tr>
+                            <th>ISBN</th>
+                            <td>
+                                <?= htmlspecialchars($item['isbn'] ?? 'N/A') ?>
+                            </td>
+                        </tr>
+
+                    <!-- MOVIES -->
+                    <?php elseif ($category === 'movies'): ?>
                         <tr>
                             <th>Director</th>
-                            <td><?= htmlspecialchars(
-                                $item['director'] ?? '',
-                            ) ?></td>
+                            <td>
+                                <?= htmlspecialchars(
+                                    $item['director'] ?? 'N/A',
+                                ) ?>
+                            </td>
                         </tr>
 
                         <tr>
                             <th>Stars</th>
-                            <td><?= implode(', ', $item['stars'] ?? []) ?:
-                                'N/A' ?></td>
+                            <td>
+                                <?= !empty($item['stars'])
+                                    ? htmlspecialchars(
+                                        implode(', ', $item['stars']),
+                                    )
+                                    : 'N/A' ?>
+                            </td>
                         </tr>
 
-                    <?php elseif (($item['category'] ?? '') === 'music'): ?>
+                    <!-- MUSIC -->
+                    <?php elseif ($category === 'music'): ?>
                         <tr>
-                            <th>Artist</th>
-                            <td><?= implode(', ', $item['authors'] ?? []) ?:
-                                'N/A' ?></td>
+                            <th>Artists</th>
+                            <td>
+                                <?= !empty($item['artists'])
+                                    ? htmlspecialchars(
+                                        implode(', ', $item['artists']),
+                                    )
+                                    : 'N/A' ?>
+                            </td>
                         </tr>
                     <?php endif; ?>
 

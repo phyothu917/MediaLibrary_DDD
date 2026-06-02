@@ -32,9 +32,21 @@ abstract class BaseRepository implements BaseRepositoryInterface
     protected function call(string $sp, array $params = []): PDOStatement
     {
         return $this->safeExecute(function () use ($sp, $params) {
-            $placeholders = implode(',', array_fill(0, count($params), '?'));
-            $stmt = $this->db->prepare("CALL {$sp}({$placeholders})");
+            $params = array_values($params);
+
+            $placeholders = '';
+            if (count($params) > 0) {
+                $placeholders = implode(
+                    ',',
+                    array_fill(0, count($params), '?'),
+                );
+            }
+
+            $sql = "CALL {$sp}({$placeholders})";
+
+            $stmt = $this->db->prepare($sql);
             $stmt->execute($params);
+
             return $stmt;
         });
     }
@@ -62,9 +74,9 @@ abstract class BaseRepository implements BaseRepositoryInterface
             return $callback();
         } catch (PDOException $e) {
             // Log real error internally (optional but recommended)
-            error_log($e->getMessage());
+            throw new DatabaseException($e->getMessage());
 
-            throw new DatabaseException('Database operation failed');
+            //throw new DatabaseException('Database operation failed');
         }
     }
 
@@ -90,12 +102,11 @@ abstract class BaseRepository implements BaseRepositoryInterface
 
     public function getById(int $id): ?array
     {
-        $results = $this->call($this->getByIdProcedure, [$id]);
+        $stmt = $this->call($this->getByIdProcedure, [$id]);
 
-        return [
-            'item' => $results[0][0] ?? null,
-            'people' => $results[1] ?? [],
-        ];
+        $row = $stmt->fetch(PDO::FETCH_ASSOC);
+
+        return $row ?: null;
     }
 
     public function getAll(int $limit = null, int $offset = 0): array
@@ -103,9 +114,11 @@ abstract class BaseRepository implements BaseRepositoryInterface
         $stmt = $this->safeExecute(function () use ($limit, $offset) {
             return $this->call($this->getAllProcedure, [$limit, $offset]);
         });
-        return $stmt->fetchAll(PDO::FETCH_ASSOC);
-    }
 
+        $rows = $stmt->fetchAll(PDO::FETCH_ASSOC);
+
+        return array_map([$this, 'map'], $rows);
+    }
     public function count(array $params = []): int
     {
         $params = array_map(fn($v) => $v === '' ? null : $v, $params);

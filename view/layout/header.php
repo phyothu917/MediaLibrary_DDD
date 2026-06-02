@@ -7,6 +7,7 @@
     <link rel="stylesheet" href="<?= BASE_URL ?>/css/style.css">
     <link rel="stylesheet" href="<?= BASE_URL ?>/css/login.css">
     <link rel="stylesheet" href="<?= BASE_URL ?>/css/register.css">
+    
 
 </head>
 <body>

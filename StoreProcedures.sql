@@ -290,8 +290,66 @@ END$$
 
 DELIMITER ;
 
+/** 2 */
+DROP PROCEDURE IF EXISTS sp_get_item_full_detail;
 
+DELIMITER $$
 
+CREATE PROCEDURE sp_get_item_full_detail(IN p_media_id INT)
+BEGIN
+
+    SELECT
+        m.media_id,
+        m.title,
+        m.img,
+        m.format,
+        m.year,
+        mt.category,
+        g.genre,
+        b.publisher,
+        b.isbn,
+
+        GROUP_CONCAT(
+            DISTINCT CONCAT(r.role, ':', p.fullname)
+            SEPARATOR '|'
+        ) AS people
+
+    FROM Media m
+
+    JOIN Genres g
+        ON m.genre_id = g.genre_id
+
+    JOIN Media_Types mt
+        ON m.media_types_id = mt.media_types_id
+
+    LEFT JOIN Books b
+        ON m.media_id = b.media_id
+
+    LEFT JOIN Media_People mp
+        ON m.media_id = mp.media_id
+
+    LEFT JOIN People p
+        ON mp.people_id = p.people_id
+
+    LEFT JOIN Role r
+        ON mp.role_id = r.role_id
+
+    WHERE m.media_id = p_media_id
+
+    GROUP BY
+        m.media_id,
+        m.title,
+        m.img,
+        m.format,
+        m.year,
+        mt.category,
+        g.genre,
+        b.publisher,
+        b.isbn;
+
+END $$
+
+DELIMITER ;
 -- =========================================
 -- PROCEDURE: SEARCH CATALOG COUNT
 -- =========================================

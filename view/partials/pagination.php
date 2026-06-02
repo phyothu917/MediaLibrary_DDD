@@ -1,18 +1,28 @@
-<?php if ($totalPages > 1): ?>
+<?php
+/** @var int $page */
+/** @var int $totalPages */
+/** @var string|null $section */
+/** @var string|null $search */
+?>
+<?php if (($totalPages ?? 0) > 1): ?>
 <div class="pagination">
     Pages:
     <?php for ($i = 1; $i <= $totalPages; $i++): ?>
 
-        <?php if ($i == $currentPage): ?>
+        <?php if ($i == $page): ?>
             <span><?= $i ?></span>
         <?php else: ?>
             <?php
-                $query = [
-                    'page' => 'catalog',
-                    'pg'   => $i
-                ];
-                if (!empty($section)) $query['cat'] = $section;
-                if (!empty($search))  $query['s']   = $search;
+            $query = [
+                'page' => 'catalog',
+                'pg' => $i,
+            ];
+            if (!empty($section)) {
+                $query['cat'] = $section;
+            }
+            if (!empty($search)) {
+                $query['s'] = $search;
+            }
             ?>
             <a href="index.php?<?= http_build_query($query) ?>">
                 <?= $i ?>

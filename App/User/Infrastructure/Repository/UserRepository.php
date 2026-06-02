@@ -50,7 +50,8 @@ class UserRepository extends BaseRepository implements UserInterface
     public function findByEmail(string $email): ?User
     {
         $stmt = $this->call('sp_find_user_by_email', [$email]);
-        $row = $stmt->fetch(PDO::FETCH_ASSOC);
+
+        $row = $stmt->fetch(\PDO::FETCH_ASSOC);
 
         return $row ? $this->map($row) : null;
     }

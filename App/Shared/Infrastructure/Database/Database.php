@@ -8,7 +8,7 @@ if (!defined('BASE_PATH')) {
 
 // browser path (for css, js, images)
 if (!defined('BASE_URL')) {
-    define('BASE_URL', '/ITVision/MediaLibrary-MVC-');
+    define('BASE_URL', '/ITVision/MediaLibrary-DDD');
 }
 class Database
 {

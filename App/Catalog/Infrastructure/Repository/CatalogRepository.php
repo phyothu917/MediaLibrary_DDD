@@ -28,7 +28,43 @@ class CatalogRepository extends BaseRepository implements
 
     protected function map(array $row): mixed
     {
-        return $row;
+        $item = $row;
+
+        $item['authors'] = [];
+        $item['stars'] = [];
+        $item['artists'] = [];
+        $item['director'] = null;
+
+        if (!empty($row['people'])) {
+            foreach (explode('|', $row['people']) as $person) {
+                if (!str_contains($person, ':')) {
+                    continue;
+                }
+
+                [$role, $name] = explode(':', $person, 2);
+
+                $role = strtolower(trim($role));
+                $name = trim($name);
+
+                if ($role === 'author') {
+                    $item['authors'][] = $name;
+                }
+
+                if ($role === 'star') {
+                    $item['stars'][] = $name;
+                }
+
+                if ($role === 'artist') {
+                    $item['artists'][] = $name;
+                }
+
+                if ($role === 'direct') {
+                    $item['director'] = $name;
+                }
+            }
+        }
+
+        return $item;
     }
 
     public function getCategoryCatalog(
@@ -70,6 +106,13 @@ class CatalogRepository extends BaseRepository implements
         return array_map([$this, 'map'], $rows);
     }
 
-    
+    public function getById(int $id): ?array
+    {
+        $stmt = $this->call($this->getByIdProcedure, [$id]);
+
+        $item = $stmt->fetch(PDO::FETCH_ASSOC);
+
+        return $item ? $this->map($item) : null;
+    }
 }
 ?>

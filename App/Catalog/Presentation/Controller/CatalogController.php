@@ -21,6 +21,7 @@ class CatalogController extends BaseController
     public function index(): void
     {
         $data = $this->getCatalogPage->execute($_GET);
+
         $this->view('catalog', $data);
     }
 }

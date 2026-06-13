@@ -62,7 +62,10 @@ class Validator
             if (!empty($ruleSet['match'])) {
                 $otherField = $ruleSet['match'];
 
-                if (($data[$otherField] ?? null) !== $value) {
+                $value1 = trim((string) ($data[$otherField] ?? ''));
+                $value2 = trim((string) $value);
+
+                if ($value1 === '' || $value1 !== $value2) {
                     $this->errors[
                         $field
                     ][] = "$field does not match $otherField";

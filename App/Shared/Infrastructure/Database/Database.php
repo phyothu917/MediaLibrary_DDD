@@ -24,7 +24,7 @@ class Database
             self::$connection = new PDO( // creating new resources
                 'mysql:host=' .
                     self::$host .
-                    ';port=3307; dbname=' .
+                    ';port=3308; dbname=' .
                     self::$dbname .
                     ';charset=utf8',
                 self::$user,

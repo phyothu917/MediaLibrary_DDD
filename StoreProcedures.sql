@@ -411,11 +411,19 @@ DELIMITER $$
 CREATE PROCEDURE sp_create_user(
     IN p_username VARCHAR(100),
     IN p_email VARCHAR(150),
-    IN p_password VARCHAR(255)
+    IN p_password_hash VARCHAR(255)
 )
 BEGIN
-    INSERT INTO users (username, email, password)
-    VALUES (p_username, p_email, p_password);
+    INSERT INTO users (
+        username,
+        email,
+        password_hash
+    )
+    VALUES (
+        p_username,
+        p_email,
+        p_password_hash
+    );
 END $$
 
 DELIMITER ;
@@ -430,13 +438,14 @@ CREATE PROCEDURE sp_find_user_by_email(
 )
 BEGIN
     SELECT 
-        id,
-        username,
-        email,
-        password AS password_hash
-    FROM users
-    WHERE email = p_email
-    LIMIT 1;
+    id,
+    username,
+    email,
+    password_hash,
+    role
+FROM users
+WHERE email = p_email
+LIMIT 1;
 END $$
 
 DELIMITER ;
@@ -574,6 +583,202 @@ BEGIN
         category = p_category,
         year = p_year
     WHERE id = p_id;
+END //
+
+DELIMITER ;
+
+-- =========================================
+-- Create Reservation
+-- =========================================
+DELIMITER $$
+
+CREATE PROCEDURE sp_create_reservation(
+    IN p_user_id INT,
+    IN p_media_id INT
+)
+BEGIN
+    IF EXISTS (
+        SELECT 1 FROM reservations
+        WHERE user_id = p_user_id
+        AND media_id = p_media_id
+        AND status IN ('PENDING','APPROVED')
+    ) THEN
+        SIGNAL SQLSTATE '45000'
+        SET MESSAGE_TEXT = 'Reservation already exists';
+    ELSE
+        INSERT INTO reservations (user_id, media_id, status, pending_at)
+        VALUES (p_user_id, p_media_id, 'PENDING', NOW());
+
+        SELECT 'SUCCESS' AS result;
+    END IF;
+END;
+
+DELIMITER ;
+
+-- =========================================
+-- Get User Reservation
+-- =========================================
+DELIMITER $$
+
+CREATE PROCEDURE sp_get_user_reservations(
+    IN p_user_id INT
+)
+BEGIN
+    SELECT
+        r.reservation_id,
+        r.media_id,
+        m.title AS media_title,
+        r.status,
+        r.created_at,
+        r.pending_at,
+        r.approved_at,
+        r.rejected_at,
+        r.paid_at,
+
+        a.username AS approved_by_name,
+        b.username AS rejected_by_name
+
+    FROM reservations r
+    JOIN media m ON m.media_id = r.media_id
+    LEFT JOIN users a ON a.id = r.approved_by
+    LEFT JOIN users b ON b.id = r.rejected_by
+
+    WHERE r.user_id = p_user_id
+    ORDER BY r.created_at DESC;
+END;
+
+DELIMITER ;
+
+-- =========================================
+-- Get Pending Reservation for Admin
+-- =========================================
+DELIMITER $$
+
+CREATE PROCEDURE sp_get_pending_reservations()
+BEGIN
+    SELECT
+        r.reservation_id,
+        u.username,
+        m.title AS media_title,
+        r.created_at,
+        r.pending_at
+    FROM reservations r
+    JOIN users u ON u.id = r.user_id
+    JOIN media m ON m.media_id = r.media_id
+    WHERE r.status = 'PENDING'
+    ORDER BY r.created_at DESC;
+END;
+
+DELIMITER ;
+
+-- =========================================
+-- Approve Reservation
+-- =========================================
+DELIMITER $$
+
+CREATE PROCEDURE sp_approve_reservation(
+    IN p_reservation_id INT,
+    IN p_admin_id INT
+)
+BEGIN
+    IF NOT EXISTS (
+        SELECT 1 FROM reservations
+        WHERE reservation_id = p_reservation_id
+        AND status = 'PENDING'
+    ) THEN
+        SIGNAL SQLSTATE '45000'
+        SET MESSAGE_TEXT = 'Only pending reservations can be approved';
+    ELSE
+        UPDATE reservations
+        SET
+            status = 'APPROVED',
+            approved_by = p_admin_id,
+            approved_at = NOW()
+        WHERE reservation_id = p_reservation_id;
+    END IF;
+END;
+
+DELIMITER ;
+
+-- =========================================
+-- Reject Reservation
+-- =========================================
+DELIMITER $$
+
+CREATE PROCEDURE sp_reject_reservation(
+    IN p_reservation_id INT,
+    IN p_admin_id INT
+)
+BEGIN
+    IF NOT EXISTS (
+        SELECT 1 FROM reservations
+        WHERE reservation_id = p_reservation_id
+        AND status = 'PENDING'
+    ) THEN
+        SIGNAL SQLSTATE '45000'
+        SET MESSAGE_TEXT = 'Only pending reservations can be rejected';
+    ELSE
+        UPDATE reservations
+        SET
+            status = 'REJECTED',
+            rejected_by = p_admin_id,
+            rejected_at = NOW()
+        WHERE reservation_id = p_reservation_id;
+    END IF;
+END;
+
+DELIMITER ;
+
+-- =========================================
+-- Get Reservation History for Admin
+-- =========================================
+DELIMITER $$
+
+CREATE PROCEDURE sp_get_reservation_history()
+BEGIN
+    SELECT
+        r.reservation_id,
+        u.username,
+        m.title,
+
+        r.status,
+        r.created_at,
+
+        r.approved_by,
+        r.approved_at,
+
+        r.rejected_by,
+        r.rejected_at,
+
+        r.paid_at
+
+    FROM reservations r
+    JOIN users u ON u.id = r.user_id
+    JOIN media m ON m.media_id = r.media_id
+
+    WHERE r.status IN ('APPROVED','REJECTED','PAID')
+
+    ORDER BY r.created_at DESC;
+END$$
+
+DELIMITER ;
+
+-- =========================================
+-- Update Reservation
+-- =========================================
+DELIMITER //
+
+CREATE PROCEDURE sp_update_reservation (
+    IN p_reservation_id INT,
+    IN p_admin_id INT,
+    IN p_status VARCHAR(20)
+)
+BEGIN
+    UPDATE reservations
+    SET status = p_status,
+        updated_by = p_admin_id,
+        updated_at = NOW()
+    WHERE reservation_id = p_reservation_id;
 END //
 
 DELIMITER ;

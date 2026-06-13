@@ -9,17 +9,21 @@ class User
     private string $username;
     private Email $email;
     private string $passwordHash;
+    private string $role;
 
     public function __construct(
         ?int $id,
         string $username,
         Email $email,
         string $passwordHash,
+        string $role = 'user',
     ) {
+        // default role
         $this->id = $id;
         $this->changeUsername($username);
         $this->email = $email;
         $this->passwordHash = $passwordHash;
+        $this->role = $role;
     }
 
     public static function register(
@@ -85,6 +89,14 @@ class User
     {
         return $this->passwordHash;
     }
-}
 
-?>
+    public function getRole(): string
+    {
+        return $this->role;
+    }
+
+    public function isAdmin(): bool
+    {
+        return $this->role === 'admin';
+    }
+}

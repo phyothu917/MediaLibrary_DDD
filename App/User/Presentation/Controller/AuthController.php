@@ -3,14 +3,12 @@
 namespace App\User\Presentation\Controller;
 
 use App\Shared\Presentation\BaseController;
-
 use App\User\Presentation\Request\LoginRequest;
 use App\User\Presentation\Request\RegisterUserRequest;
-
 use App\Shared\Infrastructure\Exceptions\AuthenticationException;
-
 use App\User\Application\UseCase\LoginUser;
 use App\User\Application\UseCase\RegisterUser;
+use App\User\Domain\Entity\User;
 
 class AuthController extends BaseController
 {
@@ -26,15 +24,12 @@ class AuthController extends BaseController
     }
 
     /*
-    |--------------------------------------------------------------------------
+    |-----------------------------
     | LOGIN
-    |--------------------------------------------------------------------------
+    |-----------------------------
     */
     public function login(LoginRequest $request): void
     {
-        $success = $_SESSION['success'] ?? null;
-        unset($_SESSION['success']);
-
         if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
             require BASE_PATH . '/view/auth/login.php';
             return;
@@ -42,41 +37,51 @@ class AuthController extends BaseController
 
         $data = $this->post();
 
-        // 1. VALIDATION → throw exception
-        // 1. Validate
         if (!$request->validate($data)) {
             $errors = $request->errors();
-
-            // IMPORTANT: stay on same page
             require BASE_PATH . '/view/auth/login.php';
             return;
         }
 
-        // 2. DTO mapping
         $dto = $request->toDTO($data);
 
         try {
-            // 3. SERVICE CALL (NO response checking anymore)
-            $responseUser = $this->loginUser->execute($dto);
+            // ENTITY
+            $user = $this->loginUser->execute($dto);
 
             $_SESSION['user'] = [
-                'id' => $responseUser->id,
-                'username' => $responseUser->username,
-                'email' => $responseUser->email,
+                'id' => $user->id,
+                'username' => $user->username,
+                'email' => $user->email,
+                'role' => strtolower($user->role),
             ];
+
+            // 1. ADMIN CHECK FIRST (IMPORTANT)
+            if ($_SESSION['user']['role'] === 'admin') {
+                header('Location: index.php?page=admin-reservations');
+                exit();
+            }
+
+            // RESERVATION REDIRECT
+            $redirect = $_SESSION['redirect_after_auth'] ?? null;
+
+            if ($redirect) {
+                unset($_SESSION['redirect_after_auth']);
+                header('Location: ' . $redirect);
+                exit();
+            }
 
             $this->redirect('index.php?page=home');
         } catch (AuthenticationException $e) {
-            // Handle exceptions (e.g., authentication failure)
             $error = $e->getMessage();
             require BASE_PATH . '/view/auth/login.php';
         }
     }
 
     /*
-    |--------------------------------------------------------------------------
+    |-----------------------------
     | REGISTER
-    |--------------------------------------------------------------------------
+    |-----------------------------
     */
     public function register(RegisterUserRequest $request): void
     {
@@ -89,23 +94,43 @@ class AuthController extends BaseController
 
         if (!$request->validate($data)) {
             $errors = $request->errors();
+            var_dump($errors);
             require BASE_PATH . '/view/auth/register.php';
             return;
         }
 
         $dto = $request->toDTO($data);
 
-        $this->registerUser->execute($dto);
+        try {
+            $user = $this->registerUser->execute($dto);
 
-        $_SESSION['success'] = 'Registration successful';
+            $_SESSION['user'] = [
+                'id' => $user->id,
+                'username' => $user->username,
+                'email' => $user->email,
+                'role' => $user->role,
+            ];
 
-        $this->redirect('index.php?page=login');
+            // RESERVATION REDIRECT
+            $redirect = $_SESSION['redirect_after_auth'] ?? null;
+
+            if ($redirect) {
+                unset($_SESSION['redirect_after_auth']);
+                header('Location: ' . $redirect);
+                exit();
+            }
+
+            $this->redirect('index.php?page=home');
+        } catch (\Exception $e) {
+            $error = $e->getMessage();
+            require BASE_PATH . '/view/auth/register.php';
+        }
     }
 
     /*
-    |--------------------------------------------------------------------------
+    |-----------------------------
     | LOGOUT
-    |--------------------------------------------------------------------------
+    |-----------------------------
     */
     public function logout(): void
     {

@@ -16,6 +16,7 @@ class UserMapper
             $row['username'],
             new Email($row['email']), // Value Object for email
             $row['password_hash'],
+            $row['role'] ?? 'user' // default to 'user' if role is not set
         );
     }
 
@@ -25,6 +26,7 @@ class UserMapper
             $user->getId(),
             $user->getUsername(),
             $user->getEmail(),
+            $user->getRole()
         );
     }
 
@@ -35,6 +37,7 @@ class UserMapper
             $dto->username,
             new Email($dto->email),
             $hashedPassword,
+            $dto->role ?? 'user'
         );
     }
 
@@ -44,6 +47,7 @@ class UserMapper
             'username' => $user->getUsername(),
             'email' => $user->getEmail(),
             'password_hash' => $user->getPasswordHash(),
+            'role' => $user->getRole(),
         ];
     }
 }

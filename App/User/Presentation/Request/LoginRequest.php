@@ -17,6 +17,7 @@ class LoginRequest extends FormRequest
                 'required' => true,
                 'min' => 6,
             ],
+            
         ];
     }
 

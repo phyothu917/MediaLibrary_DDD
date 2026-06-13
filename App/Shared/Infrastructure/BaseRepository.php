@@ -53,8 +53,10 @@ abstract class BaseRepository implements BaseRepositoryInterface
 
     protected function query(string $sql, array $params = []): PDOStatement
     {
-        return $this->safeExecute(function () use ($sql) {
-            return $this->db->query($sql);
+        return $this->safeExecute(function () use ($sql, $params) {
+            $stmt = $this->db->prepare($sql);
+            $stmt->execute($params);
+            return $stmt;
         });
     }
 
@@ -84,23 +86,29 @@ abstract class BaseRepository implements BaseRepositoryInterface
 
     public function create(array $params): bool
     {
-        return $this->call($this->createProcedure, $params)->rowCount() > 0;
+        $stmt = $this->call($this->createProcedure, $params);
+
+        return $stmt->rowCount() > 0;
     }
 
     public function update(int $id, array $params): bool
     {
-        return $this->call(
+        $stmt = $this->call(
             $this->updateProcedure,
             array_merge([$id], $params),
-        )->rowCount() > 0;
+        );
+
+        return $stmt->rowCount() > 0;
     }
 
     public function delete(int $id): bool
     {
-        return $this->call($this->deleteProcedure, [$id])->rowCount() > 0;
+        $stmt = $this->call($this->deleteProcedure, [$id]);
+
+        return $stmt->rowCount() > 0;
     }
 
-    public function getById(int $id): ?array
+    public function getById(int $id): mixed
     {
         $stmt = $this->call($this->getByIdProcedure, [$id]);
 

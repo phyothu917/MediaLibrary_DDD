@@ -186,7 +186,45 @@ CREATE TABLE users (
     password VARCHAR(255)
 );
 
+ALTER TABLE users 
+CHANGE password password_hash VARCHAR(255);
 
+ALTER TABLE users 
+ADD role ENUM('user','admin') DEFAULT 'user';
+
+/** Reservation table */
+CREATE TABLE reservations (
+    reservation_id INT AUTO_INCREMENT PRIMARY KEY,
+
+    user_id INT NOT NULL,
+    media_id INT NOT NULL,
+
+    status ENUM('PENDING','APPROVED','REJECTED','PAID') DEFAULT 'PENDING',
+
+    created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+    pending_at DATETIME NULL,
+
+    approved_by INT NULL,
+    approved_at DATETIME NULL,
+
+    rejected_by INT NULL,
+    rejected_at DATETIME NULL,
+
+    paid_at DATETIME NULL
+);
+
+/** Payment table */
+CREATE TABLE payments (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    reservation_id INT NOT NULL,
+    user_id INT NOT NULL,
+    amount DECIMAL(10,2) NOT NULL,
+    method VARCHAR(50),
+    status VARCHAR(20) DEFAULT 'pending',
+    proof_image VARCHAR(255),
+    paid_at DATETIME NULL,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
 
 
 

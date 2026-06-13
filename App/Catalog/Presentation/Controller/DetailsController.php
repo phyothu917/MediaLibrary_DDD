@@ -2,23 +2,46 @@
 
 namespace App\Catalog\Presentation\Controller;
 
-use App\Shared\Presentation\BaseController;
 use App\Catalog\Application\UseCase\GetCatalogItem;
-use App\Shared\Infrastructure\Exceptions\NotFoundException;
+use App\Reservation\Application\UseCase\GetUserReservations;
 
-class DetailsController extends BaseController
+class DetailsController
 {
-    public function __construct(private GetCatalogItem $getCatalogItem) {}
+    private GetCatalogItem $getCatalogItem;
+    private GetUserReservations $getUserReservations;
+
+    public function __construct(
+        GetCatalogItem $getCatalogItem,
+        GetUserReservations $getUserReservations,
+    ) {
+        $this->getCatalogItem = $getCatalogItem;
+        $this->getUserReservations = $getUserReservations;
+    }
 
     public function show(): void
     {
-        $id = filter_input(INPUT_GET, 'id', FILTER_VALIDATE_INT);
+        $mediaId = (int) ($_GET['id'] ?? 0);
 
-        if (!$id) {
-            throw new NotFoundException('Invalid catalog ID');
+        if (!$mediaId) {
+            die('Media ID is required');
         }
 
-        $item = $this->getCatalogItem->execute($id);
+        $item = $this->getCatalogItem->execute($mediaId);
+
+        $status = null;
+
+        if (isset($_SESSION['user']['id'])) {
+            $userId = (int) $_SESSION['user']['id'];
+
+            $reservations = $this->getUserReservations->execute($userId);
+
+            foreach ($reservations as $r) {
+                if ((int) $r['media_id'] === $mediaId) {
+                    $status = $r; // FULL ROW
+                    break;
+                }
+            }
+        }
 
         require BASE_PATH . '/view/details.php';
     }
